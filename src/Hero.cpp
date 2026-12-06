@@ -1,0 +1,57 @@
+#include "Hero.h"
+
+#include "World.h"
+
+Hero::Hero(World& world, int iteration) : world_(world), iteration_(iteration) {}
+
+std::string Hero::getName() const {
+    return "Герой";
+}
+
+std::string Hero::getGoal() const {
+    if (iteration_ >= 3) {
+        return "Победить Мордреда и вернуть золото";
+    }
+    return "Вернуть украденное королевское золото";
+}
+
+void Hero::performAction(const std::string& actionId) {
+    if (actionId == "take_sword") {
+        world_.setHasSword(true);
+    } else if (actionId == "no_sword") {
+        world_.setHasSword(false);
+    } else if (actionId == "surrender") {
+        world_.setCurrentEnding("sleep");
+        world_.markEndingCompleted("sleep");
+    } else if (actionId == "take_pouch") {
+        world_.setHasCoinPouch(true);
+    } else if (actionId == "pay_armor") {
+        // 50 монет за броню: мешок опустошается, броня надета.
+        world_.setHasArmor(true);
+        world_.setHasCoinPouch(false);
+    }
+}
+
+bool Hero::checkWinCondition() const {
+    return world_.currentEnding() == "honest_fight";
+}
+
+bool Hero::checkLoseCondition() const {
+    const std::string& e = world_.currentEnding();
+    return e == "sleep" || e == "strangle" || e == "no_chance"
+        || e == "burned" || e == "slain_melee";
+}
+
+std::string Hero::sceneFile() const {
+    if (iteration_ >= 3) {
+        return "scenes/hero3.txt";
+    }
+    return "scenes/hero.txt";
+}
+
+std::string Hero::startSceneId() const {
+    if (iteration_ >= 3) {
+        return "village";
+    }
+    return "letter";
+}

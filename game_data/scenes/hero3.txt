@@ -1,0 +1,123 @@
+# Итерация 3 — герой с кузницей. Замок без ловушек.
+
+[scene:village]
+type=choice
+title=Село
+ascii=village
+text=Гонцы снова привезли письмо короля: Мордред укрылся в северном замке
+text=с казной. Перед дорогой можно осмотреть двор — вдруг пригодится железо
+text=или мелочь на расходы.
+actions=depart:[1] Пойти в путь:next=clearing3
+actions=look:[2] Осмотреться:next=look_around
+
+[scene:look_around]
+type=choice
+title=Двор
+ascii=village
+text=У сарая — отцовский меч. У колодца — мешок с мелочью (ровно 50 монет).
+text=Можно взять и то, и другое, затем уйти.
+actions=take_sword:[1] Взять меч:next=look_around
+actions=take_pouch:[2] Взять мешок с мелочью (50 монет):next=look_around
+actions=leave_look:[3] Уйти:next=village
+
+[scene:clearing3]
+type=choice
+title=Полянка
+ascii=meadow
+text=Тропа развивается: прямо — зубцы замка. Влево, за ивами, дымит
+text=старая кузница. Сюда можно вернуться.
+actions=to_castle:[1] Идти в замок:next=castle3
+actions=to_forge:[2] Идти в старую кузницу:next=forge1
+
+[scene:forge1]
+type=narration
+title=Кузница
+ascii=forge
+text=Вы входите. Кузнец точит меч о точильный круг, искры сыплются на пол.
+text=Он не поднимает головы: «Чего тебе, путник?»
+actions=next:[Далее]:next=forge2
+
+[scene:forge2]
+type=narration
+title=Кузница
+ascii=forge
+text=«Мне нужна броня для битвы с Мордредом.» Кузнец наконец смотрит на вас
+text=и кивает: «Сделаю. Подожди у горна.»
+actions=next:[Далее]:next=forge3
+
+[scene:forge3]
+type=narration
+title=Кузница
+ascii=forge
+text=Молот стучит. Пар. Запах железа. «Готово. С тебя 50 монет.»
+actions=next:[Далее]:next=forge_check
+
+[scene:forge_check]
+type=branch_pouch
+ok_next=forge_pay
+fail_next=forge_broke
+
+[scene:forge_pay]
+type=choice
+title=Кузница — плата
+ascii=forge
+text=Мешок с мелочью как раз на 50 монет. Кузнец ждёт, постукивая клещами.
+actions=pay_armor:[1] Заплатить 50 монет:next=clearing3
+actions=leave_forge:[2] Уйти:next=clearing3
+
+[scene:forge_broke]
+type=choice
+title=Кузница — пустые карманы
+ascii=forge
+text=Ты шаришь по карманам... пусто. Кузнец усмехается:
+text=«Нет денег — нет брони.»
+actions=leave_forge:[Уйти]:next=clearing3
+
+[scene:castle3]
+type=narration
+title=Замок
+ascii=castle
+text=Ворота приоткрыты. Ловушек на пути нет: коридоры тихие, факелы горят
+text=ровно. Золото пронесли сюда.
+actions=next:[Идти дальше]:next=corridor3
+
+[scene:corridor3]
+type=narration
+title=Коридор
+ascii=corridor
+text=Длинный коридор к башне. Ни шипов, ни решёток — обычный путь к хозяину.
+actions=next:[Идти дальше]:next=stairs3
+
+[scene:stairs3]
+type=narration
+title=Лестница
+ascii=stairs
+text=Винтовая лестница. Наверху — кабинет Мордреда. Воздух густой, как перед
+text=грозой.
+actions=next:[Идти дальше]:next=mordred
+
+[scene:mordred]
+type=narration
+title=Комната колдуна
+ascii=wizard
+text=Мордред даже не даёт вам шагнуть: руны вспыхивают, и зал захлёстывает
+text=магия. Счёт идёт на мгновения.
+actions=next:[Далее]:next=mordred_resolve
+
+[scene:mordred_resolve]
+type=gate_armor
+fail_ending=burned
+ok_next=mordred_shock
+
+[scene:mordred_shock]
+type=choice
+title=Отражение
+ascii=armor
+text=Броня звенит и гасит заклинание. Мордред отшатывается: такого он не ждал.
+text=Остался один удар — если есть чем бить.
+actions=attack:[1] Атаковать:next=attack_resolve
+
+[scene:attack_resolve]
+type=gate_sword
+win_ending=honest_fight
+fail_ending=slain_melee

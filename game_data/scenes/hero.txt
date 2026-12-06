@@ -1,0 +1,61 @@
+# Итерация 1 — путь Героя
+# Формат: [scene:id], type, title, ascii, text, actions
+# actions=id:подпись:next=сцена  или  actions=id:подпись:ending=концовка
+
+[scene:letter]
+type=narration
+title=Письмо короля
+ascii=letter
+text=Гонцы стучат в дверь до рассвета. На пергаменте — королевская печать.
+text=«Золото казны похищено. Колдун укрылся в северном замке. Верни сокровище —
+text=или не возвращайся». Подпись дрожит, будто писали в спешке.
+actions=next:Принять приказ:next=choose_weapon
+
+[scene:choose_weapon]
+type=choice
+title=Оружейная у ворот
+ascii=letter
+text=У стойки лежит отцовский меч. Стража смотрит молча. Можно уйти с клинком,
+text=пойти с пустыми руками — или бросить всё и сдаться королю сразу.
+actions=take_sword:Взять меч:next=clearing
+actions=no_sword:Идти без меча:next=clearing
+actions=surrender:Сдаться и забыть приказ:ending=sleep
+
+[scene:clearing]
+type=narration
+title=Полянка
+ascii=meadow
+text=Тропа выводит на поляну. Ветер качает высокую траву, вдали чернеет зубчатый
+text=силуэт замка. Птицы смолкают, будто кто-то слушает каждый шаг.
+actions=next:Идти к замку:next=castle
+
+[scene:castle]
+type=narration
+title=Замок
+ascii=castle
+text=Ворота приоткрыты. На камне — следы волочения сундуков. Внутри пахнет гарью
+text=и старым воском. Золото точно пронесли сюда.
+actions=next:Войти:next=corridor
+
+[scene:corridor]
+type=narration
+title=Коридор
+ascii=corridor
+text=Длинный коридор. Факелы горят ровно, без сквозняка — значит, магия держит
+text=пламя. Впереди узкая лестница вверх, туда, где обычно живут хозяева башен.
+actions=next:К лестнице:next=stairs
+
+[scene:stairs]
+type=narration
+title=Лестница
+ascii=stairs
+text=Ступени крутые, винтом. С каждым пролётом воздух гуще. Наверху слышен шорох
+text=страниц и тихий смех. Колдун знает, что вы пришли.
+actions=next:Подняться к колдуну:next=confront
+
+[scene:confront]
+type=ending_gate
+title=Колдун
+ascii=wizard
+text=В зале за столом сидит колдун. Груды золота отбрасывают тёплый свет.
+text=Он поднимает руку — и исход зависит от того, взяли ли вы меч.

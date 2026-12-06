@@ -1,0 +1,20 @@
+# Итерация 2 — путь Колдуна
+
+[scene:study]
+type=narration
+title=Кабинет колдуна
+ascii=study
+text=Вы сидите за дубовым столом. Монеты пересчитаны, печати подделаны, чай
+text=ещё горячий. Внизу кто-то ломает тишину замка — герой короля, конечно.
+actions=next:Остаться за столом:next=intrusion
+
+[scene:intrusion]
+type=choice
+title=Врывается герой
+ascii=wizard
+text=Дверь слетает с петель. На пороге — посланник короля, пыльный и злой.
+text=Золото звенит от шага. Есть три пути: дать отпор магией, не вмешиваться
+text=или сдаться и отдать казну.
+actions=resist:Дать отпор:ending=wizard_win
+actions=no_resist:Не давать отпора:ending=wizard_lose
+actions=surrender:Сдаться и отдать золото:ending=wizard_surrender

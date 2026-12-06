@@ -1,0 +1,61 @@
+// Мир хранит флаги сюжета (меч, ловушки) и список открытых концовок.
+// Файл сохранения: game_data/saves/progress.txt, строки вида ключ=значение.
+#ifndef KINGS_LETTER_WORLD_H
+#define KINGS_LETTER_WORLD_H
+
+#include <string>
+#include <vector>
+
+// Состояние мира: флаги сюжета и прогресс. Сохранение — простой txt key=value.
+class World {
+public:
+    World();
+
+    void resetPlaythrough();
+    // Сброс флагов сборов итерации 3 при новой попытке (меч сбрасывается в resetPlaythrough).
+    void resetForNewAttempt();
+
+    bool hasSword() const;
+    void setHasSword(bool value);
+
+    bool hasCoinPouch() const;
+    void setHasCoinPouch(bool value);
+
+    bool hasArmor() const;
+    void setHasArmor(bool value);
+
+    bool orcsGuarding() const;
+    void setOrcsGuarding(bool value);
+
+    bool trapsActivated() const;
+    void setTrapsActivated(bool value);
+
+    // Итог текущей партии: sleep / strangle / no_chance / wizard_win / wizard_lose / wizard_surrender
+    std::string currentEnding() const;
+    void setCurrentEnding(const std::string& id);
+
+    bool isEndingCompleted(const std::string& id) const;
+    void markEndingCompleted(const std::string& id);
+    const std::vector<std::string>& completedEndings() const;
+
+    int unlockedIteration() const;
+    void unlockIteration(int n);
+
+    bool load();
+    bool save() const;
+
+private:
+    bool hasSword_;
+    bool hasCoinPouch_;
+    bool hasArmor_;
+    bool orcsGuarding_;
+    bool trapsActivated_;
+    std::string currentEnding_;
+    std::vector<std::string> completedEndings_;
+    int unlockedIteration_;
+
+    static std::vector<std::string> splitList(const std::string& raw);
+    static std::string joinList(const std::vector<std::string>& items);
+};
+
+#endif

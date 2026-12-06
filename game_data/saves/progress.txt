@@ -1,0 +1,6 @@
+# Прогресс игры «Письмо короля» (key=value)
+has_sword=0
+traps_activated=1
+current_ending=wizard_win
+completed=strangle,wizard_win
+unlocked_iteration=2
