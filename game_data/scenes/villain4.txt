@@ -1,0 +1,58 @@
+# Итерация 4 — Колдун с телефоном. Замок, орки, телефон.
+
+[scene:office2]
+type=narration
+title=Кабинет колдуна
+ascii=study
+text=Ты сидишь за столом. За окном — серое небо, в камине потрескивает огонь.
+text=В кармане холодеет телефон — новый, блестящий, ещё не успевший надоесть.
+actions=sit:Сидеть дальше:ending=paranoia
+actions=descend:Встать и спуститься:next=hall
+
+[scene:hall]
+type=narration
+title=Зал
+tascii=castle
+text=Видишь гонцов короля, скачущих в деревню. Их копыта бьют по камню,
+text=воздух дрожит от топота. Замок будто затаил дыхание.
+actions=ignore:Не обратить внимания:ending=too_confident
+actions=beware:Предостеречься:next=castle_explore
+
+[scene:castle_explore]
+type=choice
+title=Замок
+tascii=castle
+text=Ты решаешь осмотреть замок: подвал, алхимическую, библиотеку и кабинет.
+text=Вдруг в кармане снова холодеет телефон.
+actions=explore_castle:Осмотреть замок:next=check_orcs
+
+[scene:check_orcs]
+type=gate_orcs
+win_ending=orc_bodyguards
+fail_ending=no_preparation
+
+# Комнаты для CastleExplore (не достижимы через actions — только осмотр).
+
+[scene:basement]
+type=room
+title=Подвал
+ascii=corridor
+text=Сырые своды, бочки, паутина. Из темноты доносится капель.
+
+[scene:alchemy]
+type=room
+title=Алхимическая
+ascii=forge
+text=Котлы, склянки и странные травы. Запах серы и старого дыма.
+
+[scene:library]
+type=room
+title=Библиотека
+ascii=study
+text=Стеллажи до потолка. Тишина нарушается только шорохом страниц.
+
+[scene:office]
+type=room
+title=Кабинет (2 этаж)
+ascii=wizard
+text=Твой кабинет. Стол, книги, окно — и телефон на тумбе. Он ждёт.

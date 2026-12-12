@@ -1,0 +1,217 @@
+# Итерация 5 — Герой против орков и колдуна. Кузница, орки, жаба, окно.
+
+[scene:village]
+type=choice
+title=Село
+ascii=village
+text=Гонцы привезли новое письмо короля: колдун всё ещё держит казну.
+text=Но теперь у его ворот — орки. Соберись перед дорогой: меч, мелочь.
+actions=depart:Пойти в путь:next=meadow
+actions=gather:Осмотреться:next=gathering_menu
+
+[scene:gathering_menu]
+type=choice
+title=Двор
+ascii=village
+text=У сарая — отцовский меч. У колодца — мешок с мелочью (ровно 50 монет).
+text=Можно взять и то, и другое, а можно уйти с пустыми руками.
+actions=take_sword:Взять меч:next=gathering_menu
+actions=take_pouch:Взять мешок с мелочью (50 монет):next=gathering_menu
+actions=leave_gather:Уйти:next=meadow
+
+[scene:meadow]
+type=choice
+title=Тропа
+ascii=meadow
+text=Ты идёшь по тропинке к замку. Трава шепчется, птицы смолкают.
+text=Впереди развилка: прямо — зубцы замка, влево — дымит старая кузница.
+actions=to_castle:Идти в замок:next=castle_gate
+actions=to_forge:Идти в кузницу:next=forge1
+
+[scene:forge1]
+type=narration
+title=Кузница
+ascii=forge
+text=Ты входишь. Кузнец точит меч о точильный круг, искры сыплются на пол.
+text=Он не поднимает головы: «Чего тебе, путник?»
+actions=next:Далее:next=forge2
+
+[scene:forge2]
+type=narration
+title=Кузница
+ascii=forge
+text=«Мне нужна броня для битвы с орками и колдуном.» Кузнец наконец смотрит
+text=на тебя и кивает: «Сделаю. Подожди у горна.»
+actions=next:Далее:next=forge3
+
+[scene:forge3]
+type=narration
+title=Кузница
+ascii=forge
+text=Молот стучит. Пар. Запах железа. «Готово. С тебя 50 монет.»
+actions=next:Далее:next=forge_check
+
+[scene:forge_check]
+type=branch_pouch
+ok_next=forge_pay
+fail_next=forge_broke
+
+[scene:forge_pay]
+type=choice
+title=Кузница — плата
+ascii=forge
+text=Мешок с мелочью как раз на 50 монет. Кузнец ждёт, постукивая клещами.
+actions=pay_armor:Заплатить 50 монет:next=meadow
+actions=leave_forge:Уйти:next=meadow
+
+[scene:forge_broke]
+type=choice
+title=Кузница — пустые карманы
+ascii=forge
+text=Ты шаришь по карманам... пусто. Кузнец усмехается:
+text=«Нет денег — нет брони.»
+actions=leave_forge:Уйти:next=meadow
+
+[scene:castle_gate]
+type=narration
+title=Ворота замка
+ascii=gate_orcs
+text=Ты подходишь к замку и видишь двух огромных орков у ворот.
+text=Они преграждают путь: копья воткнуты в землю, щиты подняты.
+actions=fight:Драться:next=fight_orcs
+actions=look:Осмотреться:next=meet_frog
+
+[scene:fight_orcs]
+type=gate_equipment
+ok_next=orcs_defeated
+fail_ending=frog_defeat
+
+[scene:orcs_defeated]
+type=narration
+title=Победа над орками
+ascii=armor
+text=Ты справляешься с орками, но битва измотала тебя. Ты еле держишься
+text=на ногах, пот градом, руки дрожат.
+actions=next:Идти дальше:next=exhausted_path
+
+[scene:exhausted_path]
+type=narration
+title=Дорога к башне
+ascii=corridor
+text=Ты едва бредёшь по коридору. Факелы плывут перед глазами,
+text=каждый шаг даётся с трудом.
+actions=next:Идти дальше:next=tired_castle
+
+[scene:tired_castle]
+type=narration
+title=Замок
+ascii=castle
+text=Ты поднимаешься по винтовой лестнице. Силы покидают тебя
+text=с каждым пролётом.
+actions=next:Идти дальше:next=tired_corridor
+
+[scene:tired_corridor]
+type=narration
+title=Коридор
+ascii=corridor
+text=Длинный коридор. Стены давят, воздух густой.
+actions=next:Идти дальше:next=tired_stairs
+
+[scene:tired_stairs]
+type=narration
+title=Лестница
+ascii=stairs
+text=Последний пролёт. Наверху — кабинет колдуна. Ты почти падаешь.
+actions=next:Идти дальше:next=wizard_room_tired
+
+[scene:wizard_room_tired]
+type=narration
+title=Кабинет колдуна
+ascii=wizard
+text=Ты добираешься до колдуна, но у тебя не осталось сил драться.
+text=Колдун лениво потягивается: «Усталый гость — хороший гость».
+actions=next:Сдаться:ending=exhausted
+
+[scene:meet_frog]
+type=narration
+title=Камень у стены
+ascii=meadow
+text=Ты осматриваешься и замечаешь жабу, сидящую на камне.
+text=Она смотрит на тебя круглыми глазами и не мигает.
+actions=next:Поговорить с жабой:next=frog_dialog
+
+[scene:frog_dialog]
+type=narration
+title=Жаба
+ascii=meadow
+text=Ты рассказываешь жабе, что идёшь к колдуну. Жаба важно кивает:
+text=«Я волшебная! Мой поцелуй сделает тебя большим и сильным!»
+actions=kiss:Поцеловать жабу:next=kiss_frog
+actions=refuse:Отказаться:next=refuse_frog
+
+[scene:kiss_frog]
+type=narration
+title=Поцелуй
+ascii=meadow
+text=Ты целуешь жабу. Неловкое молчание. Ты спрашиваешь:
+text=«Где же эффект?» Жаба смеётся: «Это был пранк! Но ладно,
+text=в замок можно проникнуть через окно сбоку».
+actions=next:Идти к окну:next=window_entry
+
+[scene:refuse_frog]
+type=narration
+title=Отказ
+ascii=meadow
+text=Жаба говорит: «Ну ладно, как хочешь» — и упрыгивает в траву.
+text=Ты замечаешь, что сбоку замка есть открытое окно.
+actions=next:Идти к окну:next=window_entry
+
+[scene:window_entry]
+type=narration
+title=Окно
+ascii=castle
+text=Ты залезаешь через окно в библиотеку. Вырубаешь охранников
+text=со спины и поднимаешься наверх к колдуну.
+actions=next:Войти в замок:next=castle
+
+[scene:castle]
+type=narration
+title=Внутри замка
+ascii=castle
+text=Коридоры пусты — охранники лежат без чувств. Впереди лестница
+text=к кабинету на втором этаже.
+actions=next:Идти дальше:next=corridor
+
+[scene:corridor]
+type=narration
+title=Коридор
+ascii=corridor
+text=Длинный коридор с факелами. Где-то внизу скрипят половицы —
+text=орки всё ещё у ворот.
+actions=next:Идти дальше:next=stairs
+
+[scene:stairs]
+type=narration
+title=Лестница
+ascii=stairs
+text=Винтовая лестница наверх. Дверь кабинета приоткрыта —
+text=колдун не ждал гостей.
+actions=next:Идти дальше:next=wizard_room_fresh
+
+[scene:wizard_room_fresh]
+type=gate_armor
+fail_ending=burned
+ok_next=reflection
+
+[scene:reflection]
+type=choice
+title=Отражение
+ascii=armor
+text=Броня звенит и гасит заклинание. Колдун отшатывается: такого
+text=он не ждал. Остался один удар — если есть чем бить.
+actions=attack:Атаковать:next=attack_resolve
+
+[scene:attack_resolve]
+type=gate_sword
+win_ending=window_victory
+fail_ending=slain_melee

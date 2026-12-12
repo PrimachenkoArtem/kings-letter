@@ -16,6 +16,7 @@ set(GAME_SOURCES
     src/Scene.cpp
     src/Input.cpp
     src/MenuTree.cpp
+    src/CastleExplore.cpp
     src/Game.cpp
 )
 

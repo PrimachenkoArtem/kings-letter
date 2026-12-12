@@ -2,6 +2,7 @@
 // Отрисовка только через Window (ANSI). Ввод — Input (без windows.h / conio.h).
 #include "Game.h"
 
+#include "CastleExplore.h"
 #include "Colors.h"
 #include "Hero.h"
 #include "IPlayableRole.h"
@@ -96,15 +97,33 @@ void Game::drawMainMenu(int selected) {
 }
 
 void Game::playIteration(int iteration) {
+    // Броня из итерации 3 нужна герою в итерации 5, а в hero5.txt её не получить —
+    // сохраняем её через сбросы итераций 4 и 5. Для итераций 1-3 сброс прежний.
+    const bool keepArmor = (iteration >= 4) && world_.hasArmor();
     world_.resetPlaythrough();
+    if (keepArmor) {
+        world_.setHasArmor(true);
+    }
     if (iteration <= 1) {
         Hero hero(world_, 1);
         runStory(hero);
     } else if (iteration == 2) {
         Villain villain(world_);
         runStory(villain);
-    } else {
+    } else if (iteration == 3) {
         Hero hero(world_, 3);
+        runStory(hero);
+    } else if (iteration == 4) {
+        Villain villain(world_, 4);
+        runStory(villain);
+    } else if (iteration == 5) {
+        Hero hero(world_, 5);
+        runStory(hero);
+    } else if (iteration == 6) {
+        Villain villain(world_, 6);
+        runStory(villain);
+    } else {
+        Hero hero(world_, 7);
         runStory(hero);
     }
     world_.save();
@@ -156,6 +175,28 @@ void Game::runStory(IPlayableRole& role) {
             showEnding(ending, &role);
             return;
         }
+        if (scene->type == "gate_orcs") {
+            const std::string ending = world_.orcsGuarding() ? scene->win_ending : scene->fail_ending;
+            world_.setCurrentEnding(ending);
+            world_.markEndingCompleted(ending);
+            showEnding(ending, &role);
+            return;
+        }
+        if (scene->type == "gate_books") {
+            sceneId = (world_.libraryBooksRead() >= 3) ? scene->ok_next : scene->fail_next;
+            continue;
+        }
+        if (scene->type == "gate_equipment") {
+            // Развилка по снаряжению: меч И броня -> ok_next, иначе -> fail_ending.
+            if (world_.hasSword() && world_.hasArmor()) {
+                sceneId = scene->ok_next;
+                continue;
+            }
+            world_.setCurrentEnding(scene->fail_ending);
+            world_.markEndingCompleted(scene->fail_ending);
+            showEnding(scene->fail_ending, &role);
+            return;
+        }
 
         int selected = 0;
         const int n = static_cast<int>(scene->actions.size());
@@ -189,6 +230,15 @@ void Game::runStory(IPlayableRole& role) {
         }
 
         const SceneAction& act = scene->actions[static_cast<std::size_t>(selected)];
+
+        // Особое действие итерации 4: осмотр замка с возможным звонком оркам.
+        if (act.id == "explore_castle") {
+            CastleExplore explore(window_, input_, world_, book_, role);
+            explore.run();
+            sceneId = act.next;
+            continue;
+        }
+
         role.performAction(act.id);
 
         if (!act.ending.empty()) {

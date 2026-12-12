@@ -1,0 +1,110 @@
+# Итерация 7Б — Герой: разговор с Колдуном.
+
+[scene:village]
+type=choice
+title=Село
+ascii=village
+text=Гонцы привезли письмо короля: колдун в замке, путь один.
+text=Соберись: меч, мелочь — и вперёд.
+actions=depart:Пойти в путь:next=meadow
+actions=gather:Осмотреться:next=gathering_menu
+
+[scene:gathering_menu]
+type=choice
+title=Двор
+ascii=village
+text=У сарая — отцовский меч. У колодца — мешок с мелочью (ровно 50 монет).
+actions=take_sword:Взять меч:next=gathering_menu
+actions=take_pouch:Взять мешок с мелочью (50 монет):next=gathering_menu
+actions=leave_gather:Уйти:next=meadow
+
+[scene:meadow]
+type=narration
+title=Тропа
+ascii=meadow
+text=Ты идёшь к замку. У ворот — орки. Дорога одна: через них.
+actions=next:Идти дальше:next=castle_gate
+
+[scene:castle_gate]
+type=choice
+title=Ворота замка
+ascii=gate_orcs
+text=Двух огромных орков у ворот не обойти. Приходится драться.
+actions=fight:Драться:next=fight_orcs
+
+[scene:fight_orcs]
+type=gate_equipment
+ok_next=orcs_defeated
+fail_ending=frog_defeat
+
+[scene:orcs_defeated]
+type=narration
+title=Победа над орками
+ascii=armor
+text=Ты справляешься с орками, но битва измотала тебя. Ты еле держишься
+text=на ногах, пот градом, руки дрожат.
+actions=next:Идти дальше:next=exhausted_path
+
+[scene:exhausted_path]
+type=narration
+title=Дорога к башне
+ascii=corridor
+text=Ты едва бредёшь по коридору. Факелы плывут перед глазами,
+text=каждый шаг даётся с трудом.
+actions=next:Идти дальше:next=castle
+
+[scene:castle]
+type=narration
+title=Замок
+ascii=castle
+text=Ты поднимаешься по винтовой лестнице. Силы покидают тебя
+text=с каждым пролётом.
+actions=next:Идти дальше:next=corridor
+
+[scene:corridor]
+type=narration
+title=Коридор
+ascii=corridor
+text=Длинный коридор. Стены давят, воздух густой.
+actions=next:Идти дальше:next=stairs
+
+[scene:stairs]
+type=narration
+title=Лестница
+ascii=stairs
+text=Последний пролёт. Наверху — кабинет колдуна. Ты почти падаешь.
+actions=next:Идти дальше:next=wizard_room_captured
+
+[scene:wizard_room_captured]
+type=choice
+title=Кабинет колдуна
+ascii=wizard
+text=Ты просыпаешься связанным на стуле. Колдун сидит за столом
+text=с чашкой чая и спокойно смотрит на тебя.
+actions=truth:Рассказать правду:next=tell_truth
+actions=lie:Солгать:next=lie
+
+[scene:tell_truth]
+type=choice
+title=Правда
+ascii=wizard
+text=«Гонцы короля говорили: ты не крал никакую принцессу.
+text=Это всё недоразумение.» Колдун задумчиво кивает.
+actions=believe:Поверить:ending=ending_friendship
+actions=doubt:Не поверить:next=lie
+
+[scene:lie]
+type=narration
+title=Ложь
+ascii=wizard
+text=Ты говоришь, что поверил. Колдун усмехается, щёлкает пальцами —
+text=верёвки спадают. «Ну что ж, гость.»
+actions=next:Напасть снова:next=attack_again
+
+[scene:attack_again]
+type=narration
+title=Кабинет колдуна
+ascii=wizard
+text=Ты бросаешься вперёд — но колдун лишь поднимает руку. Волна магии
+text=отбрасывает тебя через всю комнату, в темноту подвала.
+actions=next:Сдаться:ending=ending_dungeon

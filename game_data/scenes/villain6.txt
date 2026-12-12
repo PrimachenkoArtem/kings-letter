@@ -1,0 +1,75 @@
+# Итерация 6 — Колдун: финальный выбор. Окно или книги.
+
+[scene:office3]
+type=narration
+title=Кабинет колдуна
+ascii=study
+text=Ты сидишь за столом. Дежавю — ты уже видел это. Герой приедет,
+text=вопрос только в том, как встретить его.
+actions=close:Закрыть окно и усилить патруль:next=close_window
+actions=study:Изучить древнюю магию:next=library
+
+[scene:close_window]
+type=narration
+title=Кабинет колдуна
+ascii=study
+text=Ты закрываешь окно в библиотеке. Орки теперь патрулируют
+text=территорию, ворота на засове.
+actions=stay:Остаться в замке:ending=ending_stay
+
+[scene:library]
+type=choice
+title=Библиотека
+ascii=study
+text=Ты идёшь в библиотеку. На полке — три книги по тёмной магии.
+text=Четвёртая книга лежит глубже, в подвале.
+actions=book1:Прочитать книгу 1:next=library_book1
+actions=book2:Прочитать книгу 2:next=library_book2
+actions=book3:Прочитать книгу 3:next=library_book3
+actions=to_base:Идти в подвал:next=basement_gate
+
+[scene:library_book1]
+type=narration
+title=Библиотека — книга 1
+ascii=study
+text=Первая книга: ритуалы призыва. Страницы шевелятся сами,
+text=будто ждут твоего прикосновения.
+actions=next:Вернуться к полке:next=library
+
+[scene:library_book2]
+type=narration
+title=Библиотека — книга 2
+ascii=study
+text=Вторая книга: история предателей. Последняя глава вырвана —
+text=кто-то не хотел, чтобы её читали.
+actions=next:Вернуться к полке:next=library
+
+[scene:library_book3]
+type=narration
+title=Библиотека — книга 3
+ascii=study
+text=Третья книга: заклинания стража. Текст светится, когда ты
+text=произносишь имя героя.
+actions=next:Вернуться к полке:next=library
+
+[scene:basement_gate]
+type=gate_books
+ok_next=basement
+fail_next=library
+
+[scene:basement]
+type=choice
+title=Подвал
+ascii=corridor
+text=В подвале ты находишь пыльную книгу за решёткой. Последнее
+text=заклинание — непобедимая магия, старше самого замка.
+actions=read_book:Прочитать книгу:next=read_basement_book
+actions=back:Вернуться:next=library
+
+[scene:read_basement_book]
+type=narration
+title=Подвал
+ascii=corridor
+text=Ты читаешь. Буквы складываются в узор, узор — в силу. Теперь
+text=ты знаешь, как победить героя.
+actions=fight:Идти в бой:ending=ending_battle

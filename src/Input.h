@@ -29,7 +29,7 @@ public:
     ~Input();
 
     Event read();
-    // Строка с клавиатуры через std::getline. На POSIX временно выключает raw-режим.
+    // Строка с клавиатуры. На POSIX временно выключает raw-режим и читает через ::read.
     std::string readLine();
 
 private:

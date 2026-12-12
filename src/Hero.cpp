@@ -9,6 +9,13 @@ std::string Hero::getName() const {
 }
 
 std::string Hero::getGoal() const {
+    if (iteration_ >= 7) {
+        return world_.getBattlePath() ? "Победить колдуна в решающем бою"
+                                      : "Добиться правды и мира с колдуном";
+    }
+    if (iteration_ >= 5) {
+        return "Одолеть колдуна и вернуть золото";
+    }
     if (iteration_ >= 3) {
         return "Победить Мордреда и вернуть золото";
     }
@@ -33,16 +40,26 @@ void Hero::performAction(const std::string& actionId) {
 }
 
 bool Hero::checkWinCondition() const {
-    return world_.currentEnding() == "honest_fight";
+    const std::string& e = world_.currentEnding();
+    return e == "honest_fight" || e == "window_victory"
+        || e == "ending_victory" || e == "ending_friendship";
 }
 
 bool Hero::checkLoseCondition() const {
     const std::string& e = world_.currentEnding();
     return e == "sleep" || e == "strangle" || e == "no_chance"
-        || e == "burned" || e == "slain_melee";
+        || e == "burned" || e == "slain_melee"
+        || e == "exhausted" || e == "frog_defeat"
+        || e == "ending_defeat" || e == "ending_dungeon";
 }
 
 std::string Hero::sceneFile() const {
+    if (iteration_ >= 7) {
+        return world_.getBattlePath() ? "scenes/hero7a.txt" : "scenes/hero7b.txt";
+    }
+    if (iteration_ >= 5) {
+        return "scenes/hero5.txt";
+    }
     if (iteration_ >= 3) {
         return "scenes/hero3.txt";
     }

@@ -30,6 +30,20 @@ public:
     bool trapsActivated() const;
     void setTrapsActivated(bool value);
 
+    // Итерация 6 (Колдун): книги в библиотеке и подвале, закрытое окно.
+    int libraryBooksRead() const;
+    void incrementLibraryBooks();
+    bool readBasementBook() const;
+    void setReadBasementBook(bool value);
+    bool closedWindow() const;
+    void setClosedWindow(bool value);
+
+    // Финальное ветвление: true — битва (hero7a), false — разговор (hero7b).
+    // Не сбрасывается в resetPlaythrough: выбирается в конце итерации 6,
+    // а читается при старте итерации 7.
+    bool getBattlePath() const;
+    void setBattlePath(bool value);
+
     // Итог текущей партии: sleep / strangle / no_chance / wizard_win / wizard_lose / wizard_surrender
     std::string currentEnding() const;
     void setCurrentEnding(const std::string& id);
@@ -50,6 +64,10 @@ private:
     bool hasArmor_;
     bool orcsGuarding_;
     bool trapsActivated_;
+    int libraryBooksRead_;
+    bool readBasementBook_;
+    bool closedWindow_;
+    bool battlePath_;
     std::string currentEnding_;
     std::vector<std::string> completedEndings_;
     int unlockedIteration_;

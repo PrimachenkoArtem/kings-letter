@@ -7,6 +7,7 @@
 // Не подключаем <conio.h>: функция есть в CRT MSVC и MinGW.
 extern "C" int _getch(void);
 #else
+#include <poll.h>
 #include <termios.h>
 #include <unistd.h>
 
@@ -64,24 +65,31 @@ Input::Event Input::read() {
         return e;
     }
     if (c == 27) {
+        // Esc бывает одиночным (отмена) или началом стрелки ESC [ A/B/C/D.
+        // Ждём продолжение короткое время, иначе одиночный Esc вешал бы игру.
+        e.key = KeyEscape;
+        pollfd pfd;
+        pfd.fd = STDIN_FILENO;
+        pfd.events = POLLIN;
+        pfd.revents = 0;
+        if (::poll(&pfd, 1, 50) <= 0) {
+            return e;
+        }
         unsigned char seq[2] = {0, 0};
-        if (::read(STDIN_FILENO, &seq[0], 1) != 1) {
-            e.key = KeyEscape;
+        if (::read(STDIN_FILENO, &seq[0], 1) != 1 || seq[0] != '[') {
+            return e;
+        }
+        pfd.revents = 0;
+        if (::poll(&pfd, 1, 50) <= 0) {
             return e;
         }
         if (::read(STDIN_FILENO, &seq[1], 1) != 1) {
-            e.key = KeyEscape;
             return e;
         }
-        if (seq[0] == '[') {
-            if (seq[1] == 'A') e.key = KeyUp;
-            else if (seq[1] == 'B') e.key = KeyDown;
-            else if (seq[1] == 'C') e.key = KeyRight;
-            else if (seq[1] == 'D') e.key = KeyLeft;
-            else e.key = KeyEscape;
-        } else {
-            e.key = KeyEscape;
-        }
+        if (seq[1] == 'A') e.key = KeyUp;
+        else if (seq[1] == 'B') e.key = KeyDown;
+        else if (seq[1] == 'C') e.key = KeyRight;
+        else if (seq[1] == 'D') e.key = KeyLeft;
         return e;
     }
 
@@ -108,12 +116,29 @@ Input::Event Input::read() {
 }
 
 std::string Input::readLine() {
+    // Читаем через ::read, а не std::getline: stdio-буфер может «схватить»
+    // лишние байты, и последующие ::read их уже не увидит (потерянный ввод).
+    // В canonical-режиме (raw выключен) ::read возвращает строку целиком.
     disableRaw();
     std::cout << std::flush;
     std::string line;
-    std::getline(std::cin, line);
-    if (!line.empty() && line[line.size() - 1] == '\r') {
-        line.erase(line.size() - 1);
+    char buf[512];
+    for (;;) {
+        const ssize_t n = ::read(STDIN_FILENO, buf, sizeof(buf));
+        if (n <= 0) {
+            break;
+        }
+        bool eol = false;
+        for (ssize_t i = 0; i < n; ++i) {
+            if (buf[i] == '\n' || buf[i] == '\r') {
+                eol = true;
+                break;
+            }
+            line.push_back(buf[i]);
+        }
+        if (eol) {
+            break;
+        }
     }
     enableRaw();
     return line;

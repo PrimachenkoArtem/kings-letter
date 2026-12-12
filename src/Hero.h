@@ -5,7 +5,7 @@
 
 class World;
 
-// Играбельная роль «Герой»: итерации 1 и 3 (кузница). Наследует IPlayableRole.
+// Играбельная роль «Герой»: итерации 1, 3 (кузница) и 5 (орки и жаба). Наследует IPlayableRole.
 class Hero : public IPlayableRole {
 public:
     explicit Hero(World& world, int iteration = 1);

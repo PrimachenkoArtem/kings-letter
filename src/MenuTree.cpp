@@ -71,6 +71,87 @@ void MenuTree::rebuild() {
         nodes_.push_back(n);
     }
 
+    Node i4;
+    i4.isIteration = true;
+    i4.iteration = 4;
+    i4.title = "Итерация 4: Колдун";
+    nodes_.push_back(i4);
+
+    const char* wiz4Endings[][2] = {
+        {"orc_bodyguards", "Орки-стражи"},
+        {"no_preparation", "Без подготовки"},
+        {"paranoia", "Паранойя"},
+        {"too_confident", "Самоуверенность"}
+    };
+    for (int i = 0; i < 4; ++i) {
+        Node n;
+        n.isIteration = false;
+        n.iteration = 4;
+        n.endingId = wiz4Endings[i][0];
+        n.title = wiz4Endings[i][1];
+        nodes_.push_back(n);
+    }
+
+    Node i5;
+    i5.isIteration = true;
+    i5.iteration = 5;
+    i5.title = "Итерация 5: Герой";
+    nodes_.push_back(i5);
+
+    const char* hero5Endings[][2] = {
+        {"window_victory", "Победа через окно"},
+        {"exhausted", "Изнеможение"},
+        {"frog_defeat", "Орки у ворот"}
+    };
+    for (int i = 0; i < 3; ++i) {
+        Node n;
+        n.isIteration = false;
+        n.iteration = 5;
+        n.endingId = hero5Endings[i][0];
+        n.title = hero5Endings[i][1];
+        nodes_.push_back(n);
+    }
+
+    Node i6;
+    i6.isIteration = true;
+    i6.iteration = 6;
+    i6.title = "Итерация 6: Колдун";
+    nodes_.push_back(i6);
+
+    const char* wiz6Endings[][2] = {
+        {"ending_stay", "Остаться в замке"},
+        {"ending_battle", "Идти в бой"}
+    };
+    for (int i = 0; i < 2; ++i) {
+        Node n;
+        n.isIteration = false;
+        n.iteration = 6;
+        n.endingId = wiz6Endings[i][0];
+        n.title = wiz6Endings[i][1];
+        nodes_.push_back(n);
+    }
+
+    Node i7;
+    i7.isIteration = true;
+    i7.iteration = 7;
+    i7.title = "Итерация 7: Герой";
+    nodes_.push_back(i7);
+
+    const char* hero7Endings[][2] = {
+        {"ending_victory", "Победа в бою"},
+        {"ending_friendship", "Дружба"},
+        {"ending_dungeon", "Подвал"},
+        {"ending_defeat", "Поражение в бою"}
+    };
+    for (int i = 0; i < 4; ++i) {
+        Node n;
+        n.isIteration = false;
+        n.iteration = 7;
+        n.endingId = hero7Endings[i][0];
+        n.title = hero7Endings[i][1];
+        nodes_.push_back(n);
+    }
+
     if (selected_ < 0 || selected_ >= static_cast<int>(nodes_.size())) {
         selected_ = 0;
     }
@@ -84,13 +165,16 @@ void MenuTree::draw(Window& window) const {
     window.setColor(ColorGray);
     window.printAt(4, 3, "Стрелки / WASD — выбор, Enter — открыть, Esc — назад");
 
-    int row = 5;
+    // Две колонки: итерации 1-3 слева, 4-5 справа — иначе не влезает в рамку.
+    int rowLeft = 5;
+    int rowRight = 5;
     for (std::size_t i = 0; i < nodes_.size(); ++i) {
         const Node& n = nodes_[i];
         const bool isSel = (static_cast<int>(i) == selected_);
+        const int x = (n.iteration >= 4) ? 42 : 4;
+        int& row = (n.iteration >= 4) ? rowRight : rowLeft;
 
         if (n.isIteration) {
-            row += 1;
             const bool unlocked = world_.unlockedIteration() >= n.iteration;
             const bool current = unlocked && (n.iteration == world_.unlockedIteration()
                                               || (n.iteration == 1 && world_.unlockedIteration() >= 1));
@@ -109,7 +193,7 @@ void MenuTree::draw(Window& window) const {
             } else {
                 mark = std::string("   ") + mark;
             }
-            window.printAt(4, row, mark);
+            window.printAt(x, row, mark);
             if (current && unlocked) {
                 window.setColor(ColorOrange);
             }
@@ -121,11 +205,11 @@ void MenuTree::draw(Window& window) const {
                 window.setColor(isSel ? ColorYellow : ColorGray);
             }
             std::string line = isSel ? " > " : "   ";
-            line += "        └─── ";
+            line += "    └─── ";
             line += done ? "[□ " : "[· ";
             line += n.title;
             line += "]";
-            window.printAt(4, row, line);
+            window.printAt(x, row, line);
         }
         row += 1;
     }

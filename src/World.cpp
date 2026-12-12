@@ -11,6 +11,10 @@ World::World()
     , hasArmor_(false)
     , orcsGuarding_(false)
     , trapsActivated_(false)
+    , libraryBooksRead_(0)
+    , readBasementBook_(false)
+    , closedWindow_(false)
+    , battlePath_(true)
     , currentEnding_()
     , completedEndings_()
     , unlockedIteration_(1) {}
@@ -24,6 +28,9 @@ void World::resetForNewAttempt() {
 void World::resetPlaythrough() {
     hasSword_ = false;
     currentEnding_.clear();
+    libraryBooksRead_ = 0;
+    readBasementBook_ = false;
+    closedWindow_ = false;
     resetForNewAttempt();
 }
 
@@ -67,6 +74,40 @@ void World::setTrapsActivated(bool value) {
     trapsActivated_ = value;
 }
 
+int World::libraryBooksRead() const {
+    return libraryBooksRead_;
+}
+
+void World::incrementLibraryBooks() {
+    if (libraryBooksRead_ < 3) {
+        ++libraryBooksRead_;
+    }
+}
+
+bool World::readBasementBook() const {
+    return readBasementBook_;
+}
+
+void World::setReadBasementBook(bool value) {
+    readBasementBook_ = value;
+}
+
+bool World::closedWindow() const {
+    return closedWindow_;
+}
+
+void World::setClosedWindow(bool value) {
+    closedWindow_ = value;
+}
+
+bool World::getBattlePath() const {
+    return battlePath_;
+}
+
+void World::setBattlePath(bool value) {
+    battlePath_ = value;
+}
+
 std::string World::currentEnding() const {
     return currentEnding_;
 }
@@ -94,6 +135,29 @@ void World::markEndingCompleted(const std::string& id) {
     }
     if (id == "wizard_win" || id == "wizard_lose" || id == "wizard_surrender") {
         unlockIteration(3);
+    }
+    // Концовки итерации 3 (герой у кузницы) открывают итерацию 4 — Колдуна с телефоном.
+    if (id == "burned" || id == "honest_fight" || id == "slain_melee") {
+        unlockIteration(4);
+    }
+    // Любая концовка итерации 4 открывает итерацию 5 — Героя против орков.
+    if (id == "orc_bodyguards" || id == "no_preparation"
+        || id == "paranoia" || id == "too_confident") {
+        unlockIteration(5);
+    }
+    // Концовки итерации 5 открывают итерацию 6 — финальный выбор Колдуна.
+    if (id == "window_victory" || id == "exhausted" || id == "frog_defeat"
+        || id == "burned" || id == "slain_melee") {
+        unlockIteration(6);
+    }
+    // Концовки итерации 6 открывают итерацию 7 и выбирают её ветку.
+    if (id == "ending_stay") {
+        battlePath_ = false;
+        unlockIteration(7);
+    }
+    if (id == "ending_battle") {
+        battlePath_ = true;
+        unlockIteration(7);
     }
 }
 
@@ -181,6 +245,8 @@ bool World::load() {
             if (unlockedIteration_ < 1) {
                 unlockedIteration_ = 1;
             }
+        } else if (key == "battle_path") {
+            battlePath_ = (value == "1");
         }
     }
     return true;
@@ -200,5 +266,6 @@ bool World::save() const {
     out << "current_ending=" << currentEnding_ << "\n";
     out << "completed=" << joinList(completedEndings_) << "\n";
     out << "unlocked_iteration=" << unlockedIteration_ << "\n";
+    out << "battle_path=" << (battlePath_ ? 1 : 0) << "\n";
     return true;
 }
