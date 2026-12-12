@@ -33,6 +33,7 @@ private:
     QWidget* gameScreen_;
     QWidget* castleScreen_;
     QLabel* progressLabel_;
+    QLabel* sceneContextLabel_;
     QLabel* sceneTitle_;
     QLabel* sceneArt_;
     QLabel* sceneText_;

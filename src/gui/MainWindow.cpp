@@ -66,6 +66,7 @@ MainWindow::MainWindow()
     , gameScreen_(nullptr)
     , castleScreen_(nullptr)
     , progressLabel_(nullptr)
+    , sceneContextLabel_(nullptr)
     , sceneTitle_(nullptr)
     , sceneArt_(nullptr)
     , sceneText_(nullptr)
@@ -125,6 +126,8 @@ MainWindow::MainWindow()
         "border: 1px solid #343b49; border-radius: 10px; padding: 14px; }"
         "QLabel[class='story'] { background: #171b24; color: #e8eaf0; "
         "border-radius: 10px; padding: 18px; font-size: 17px; }"
+        "QLabel[class='panelLabel'] { color: #d7a85a; font-size: 12px; "
+        "font-weight: 700; letter-spacing: 1px; }"
         "QLabel[class='inventory'] { color: #d7a85a; background: #171b24; "
         "border-radius: 8px; padding: 12px; }"
         "QLabel[class='endingText'] { color: #e8eaf0; font-size: 18px; "
@@ -222,22 +225,58 @@ QWidget* MainWindow::createChapterMap() {
 QWidget* MainWindow::createGameScreen() {
     QWidget* page = new QWidget;
     QVBoxLayout* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(52, 32, 52, 36);
-    layout->setSpacing(14);
+    layout->setContentsMargins(40, 28, 40, 32);
+    layout->setSpacing(12);
+
+    QHBoxLayout* header = new QHBoxLayout;
     QPushButton* backButton = makeButton(QStringLiteral("←  Выйти в меню"), "back");
-    layout->addWidget(backButton, 0, Qt::AlignLeft);
+    header->addWidget(backButton, 0, Qt::AlignLeft);
+    header->addStretch();
+    sceneContextLabel_ = makeLabel(QString(), "progress");
+    header->addWidget(sceneContextLabel_, 0, Qt::AlignRight);
+    layout->addLayout(header);
+
     sceneTitle_ = makeLabel(QString(), "sectionTitle");
     layout->addWidget(sceneTitle_);
+
+    QWidget* content = new QWidget;
+    QHBoxLayout* columns = new QHBoxLayout(content);
+    columns->setContentsMargins(0, 0, 0, 0);
+    columns->setSpacing(18);
+
+    QWidget* leftPanel = new QWidget;
+    QVBoxLayout* leftLayout = new QVBoxLayout(leftPanel);
+    leftLayout->setContentsMargins(0, 0, 0, 0);
+    leftLayout->setSpacing(10);
+    leftLayout->addWidget(makeLabel(QStringLiteral("ИЛЛЮСТРАЦИЯ"), "panelLabel"));
     sceneArt_ = makeLabel(QString(), "art");
     sceneArt_->setTextFormat(Qt::PlainText);
     sceneArt_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    sceneArt_->setMaximumHeight(190);
-    sceneArt_->setAlignment(Qt::AlignCenter);
-    layout->addWidget(sceneArt_);
+    sceneArt_->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
+    sceneArt_->setWordWrap(false);
+    QScrollArea* artScroll = new QScrollArea;
+    artScroll->setWidgetResizable(true);
+    artScroll->setFrameShape(QFrame::NoFrame);
+    artScroll->setMinimumWidth(280);
+    artScroll->setWidget(sceneArt_);
+    leftLayout->addWidget(artScroll, 1);
+    leftLayout->addWidget(makeLabel(QStringLiteral("СОСТОЯНИЕ"), "panelLabel"));
     sceneText_ = makeLabel(QString(), "story");
-    layout->addWidget(sceneText_);
     inventoryLabel_ = makeLabel(QString(), "inventory");
-    layout->addWidget(inventoryLabel_);
+    inventoryLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    leftLayout->addWidget(inventoryLabel_);
+
+    QWidget* rightPanel = new QWidget;
+    QVBoxLayout* rightLayout = new QVBoxLayout(rightPanel);
+    rightLayout->setContentsMargins(0, 0, 0, 0);
+    rightLayout->setSpacing(10);
+    rightLayout->addWidget(makeLabel(QStringLiteral("ИСТОРИЯ"), "panelLabel"));
+    QScrollArea* storyScroll = new QScrollArea;
+    storyScroll->setWidgetResizable(true);
+    storyScroll->setFrameShape(QFrame::NoFrame);
+    storyScroll->setWidget(sceneText_);
+    rightLayout->addWidget(storyScroll, 3);
+    rightLayout->addWidget(makeLabel(QStringLiteral("ТВОЙ ВЫБОР"), "panelLabel"));
 
     QScrollArea* choicesScroll = new QScrollArea;
     choicesScroll->setWidgetResizable(true);
@@ -247,7 +286,11 @@ QWidget* MainWindow::createGameScreen() {
     actionLayout_->setContentsMargins(0, 0, 0, 0);
     actionLayout_->setSpacing(8);
     choicesScroll->setWidget(choices);
-    layout->addWidget(choicesScroll, 1);
+    rightLayout->addWidget(choicesScroll, 2);
+
+    columns->addWidget(leftPanel, 4);
+    columns->addWidget(rightPanel, 6);
+    layout->addWidget(content, 1);
 
     connect(backButton, &QPushButton::clicked, this, [this]() { returnToMenu(); });
     return page;
@@ -390,6 +433,11 @@ void MainWindow::advanceToScene(const std::string& sceneId) {
 
 void MainWindow::renderScene(const Scene& scene) {
     sceneTitle_->setText(scene.title.empty() ? fromUtf8(scene.id) : fromUtf8(scene.title));
+    if (role_) {
+        sceneContextLabel_->setText(QStringLiteral("%1  ·  %2")
+                                        .arg(fromUtf8(role_->getName()),
+                                             fromUtf8(role_->getGoal())));
+    }
     sceneArt_->setText(fromUtf8(book_.loadAscii(scene.ascii)));
     sceneArt_->setVisible(!scene.ascii.empty());
     sceneText_->setText(fromUtf8(scene.text));
