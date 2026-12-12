@@ -76,30 +76,52 @@ text=Последний пролёт. Наверху — кабинет колд
 actions=next:Идти дальше:next=wizard_room_captured
 
 [scene:wizard_room_captured]
-type=choice
+type=narration
 title=Кабинет колдуна
 ascii=wizard
-text=Ты просыпаешься связанным на стуле. Колдун сидит за столом
-text=с чашкой чая и спокойно смотрит на тебя.
-actions=truth:Рассказать правду:next=tell_truth
-actions=lie:Солгать:next=lie
+text=Ты едва держишься на ногах после пути и боя с орками. Колдун сидит за столом.
+text=Герой всё равно должен атаковать.
+actions=attack:Атаковать:next=exhausted_attack
+
+[scene:exhausted_attack]
+type=narration
+title=Атака
+ascii=wizard
+text=Ты бросаешься на колдуна, но усталость берёт верх. Колдун легко уклоняется
+text=и оглушает тебя.
+actions=next:Очнуться:next=wake_up
+
+[scene:wake_up]
+type=narration
+title=Кабинет колдуна
+ascii=wizard
+text=Ты приходишь в себя связанным на стуле. Колдун сидит напротив с чашкой чая.
+text=Вы начинаете говорить о королевском приказе, золоте и недоразумении.
+actions=next:Выслушать колдуна:next=wizard_dialogue
+
+[scene:wizard_dialogue]
+type=choice
+title=Разговор с колдуном
+ascii=wizard
+text=После долгого разговора остаётся выбор: поверить колдуну или попытаться его предать.
+actions=befriend:Подружиться и сказать правду:next=tell_truth
+actions=betray:Предать и солгать:next=lie
 
 [scene:tell_truth]
-type=choice
-title=Правда
+type=narration
+title=Дружба
 ascii=wizard
-text=«Гонцы короля говорили: ты не крал никакую принцессу.
-text=Это всё недоразумение.» Колдун задумчиво кивает.
-actions=believe:Поверить:ending=ending_friendship
-actions=doubt:Не поверить:next=lie
+text=«Гонцы короля говорили, что это всё недоразумение». Колдун кивает.
+text=Вы решаете больше не быть врагами.
+actions=next:Заключить мир:ending=ending_friendship
 
 [scene:lie]
 type=narration
-title=Ложь
+title=Предательство
 ascii=wizard
-text=Ты говоришь, что поверил. Колдун усмехается, щёлкает пальцами —
-text=верёвки спадают. «Ну что ж, гость.»
-actions=next:Напасть снова:next=attack_again
+text=Ты притворяешься, что поверил колдуну. Он замечает обман и щёлкает пальцами —
+text=верёвки спадают. «Ну что ж, гость».
+actions=next:Попытаться сбежать:next=attack_again
 
 [scene:attack_again]
 type=narration

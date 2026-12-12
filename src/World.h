@@ -51,6 +51,7 @@ public:
     bool isEndingCompleted(const std::string& id) const;
     void markEndingCompleted(const std::string& id);
     const std::vector<std::string>& completedEndings() const;
+    static int nextIterationForEnding(const std::string& id);
 
     int unlockedIteration() const;
     void unlockIteration(int n);
@@ -74,6 +75,7 @@ private:
 
     static std::vector<std::string> splitList(const std::string& raw);
     static std::string joinList(const std::vector<std::string>& items);
+    void recalculateUnlockedIteration();
 };
 
 #endif

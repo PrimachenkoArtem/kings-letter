@@ -59,6 +59,8 @@ bool SceneBook::loadFromFile(const std::string& path) {
             current.type = value;
         } else if (key == "title") {
             current.title = value;
+        } else if (key == "location") {
+            current.location = value;
         } else if (key == "ascii") {
             current.ascii = value;
         } else if (key == "text") {
