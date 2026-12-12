@@ -8,6 +8,8 @@
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QBrush>
+#include <QColor>
 #include <QLabel>
 #include <QLayoutItem>
 #include <QMessageBox>
@@ -15,6 +17,7 @@
 #include <QScrollArea>
 #include <QStackedWidget>
 #include <QStringList>
+#include <QTreeWidget>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -35,6 +38,26 @@ const char* kChapterTitles[] = {
 
 const char* kRoomIds[] = {"basement", "alchemy", "library", "office"};
 const char* kRoomTitles[] = {"Подвал", "Алхимическая", "Библиотека", "Кабинет"};
+
+struct PlotEnding {
+    const char* id;
+    const char* title;
+};
+
+const PlotEnding kPlotEndings[][4] = {
+    {{"sleep", "Сон"}, {"strangle", "Удушение"}, {"no_chance", "Без шанса"}},
+    {{"wizard_win", "Победа колдуна"}, {"wizard_lose", "Поражение"}, {"wizard_surrender", "Сдался"}},
+    {{"burned", "Сожжён"}, {"honest_fight", "Честный бой"}, {"slain_melee", "Убит в рукопашной"}},
+    {{"orc_bodyguards", "Орки-стражи"}, {"no_preparation", "Без подготовки"},
+     {"paranoia", "Паранойя"}, {"too_confident", "Самоуверенность"}},
+    {{"window_victory", "Победа через окно"}, {"exhausted", "Изнеможение"},
+     {"frog_defeat", "Орки у ворот"}},
+    {{"ending_stay", "Остаться в замке"}, {"ending_battle", "Идти в бой"}},
+    {{"ending_victory", "Победа в бою"}, {"ending_friendship", "Дружба с колдуном"},
+     {"ending_dungeon", "Подвал"}, {"ending_defeat", "Поражение в бою"}}
+};
+
+const int kPlotEndingCounts[] = {3, 3, 3, 4, 3, 2, 4};
 
 QString fromUtf8(const std::string& value) {
     return QString::fromUtf8(value.data(), static_cast<int>(value.size()));
@@ -65,10 +88,12 @@ MainWindow::MainWindow()
     , chapterMap_(nullptr)
     , gameScreen_(nullptr)
     , castleScreen_(nullptr)
+    , chapterTree_(nullptr)
     , progressLabel_(nullptr)
     , sceneContextLabel_(nullptr)
     , sceneTitle_(nullptr)
     , sceneArt_(nullptr)
+    , locationMapLabel_(nullptr)
     , sceneText_(nullptr)
     , inventoryLabel_(nullptr)
     , endingTitle_(nullptr)
@@ -128,6 +153,9 @@ MainWindow::MainWindow()
         "border-radius: 10px; padding: 18px; font-size: 17px; }"
         "QLabel[class='panelLabel'] { color: #d7a85a; font-size: 12px; "
         "font-weight: 700; letter-spacing: 1px; }"
+        "QLabel[class='locationMap'] { background: #171b24; color: #a7adba; "
+        "border: 1px solid #343b49; border-radius: 10px; padding: 12px; "
+        "font-size: 14px; }"
         "QLabel[class='inventory'] { color: #d7a85a; background: #171b24; "
         "border-radius: 8px; padding: 12px; }"
         "QLabel[class='endingText'] { color: #e8eaf0; font-size: 18px; "
@@ -188,38 +216,112 @@ QWidget* MainWindow::createChapterMap() {
     layout->setSpacing(18);
     QPushButton* backButton = makeButton(QStringLiteral("←  Главное меню"), "back");
     layout->addWidget(backButton, 0, Qt::AlignLeft);
-    layout->addWidget(makeLabel(QStringLiteral("Путь истории"), "sectionTitle"));
+    layout->addWidget(makeLabel(QStringLiteral("Дерево сюжета"), "sectionTitle"));
     layout->addWidget(makeLabel(
-        QStringLiteral("Открытые главы доступны для повторного прохождения."),
+        QStringLiteral("Ответвления показывают концовки. Только сюжетные переходы открывают следующую главу."),
         "muted"));
 
-    QGridLayout* grid = new QGridLayout;
-    grid->setHorizontalSpacing(14);
-    grid->setVerticalSpacing(14);
-    for (int i = 0; i < 7; ++i) {
-        const int iteration = i + 1;
-        const bool unlocked = iteration <= world_.unlockedIteration();
-        const QString marker = unlocked ? QStringLiteral("◆  ОТКРЫТА")
-                                        : QStringLiteral("ЗАКРЫТА");
-        const QString title = QStringLiteral("ГЛАВА %1\n%2\n\n%3")
-                                  .arg(iteration)
-                                  .arg(QString::fromUtf8(kChapterTitles[i]))
-                                  .arg(marker);
-        QPushButton* chapterButton = makeButton(title, "chapter");
-        chapterButton->setProperty("iteration", iteration);
-        chapterButton->setEnabled(unlocked);
-        chapterButton->setMinimumHeight(116);
-        grid->addWidget(chapterButton, i / 2, i % 2);
-        connect(chapterButton, &QPushButton::clicked, this, [this, iteration]() {
-            startIteration(iteration);
-        });
-    }
-    layout->addLayout(grid);
-    layout->addStretch();
+    chapterTree_ = new QTreeWidget;
+    chapterTree_->setHeaderHidden(true);
+    chapterTree_->setIndentation(24);
+    chapterTree_->setAnimated(true);
+    chapterTree_->setUniformRowHeights(true);
+    chapterTree_->setStyleSheet(QStringLiteral(
+        "QTreeWidget { background: #141821; border: 1px solid #343b49; "
+        "border-radius: 10px; padding: 10px; font-size: 15px; }"
+        "QTreeWidget::item { padding: 5px 2px; }"
+        "QTreeWidget::item:selected { background: #34303a; }"));
+    layout->addWidget(chapterTree_, 1);
+    connect(chapterTree_, &QTreeWidget::itemClicked, this,
+            [this](QTreeWidgetItem* item, int) {
+                const int iteration = item->data(0, Qt::UserRole).toInt();
+                if (iteration > 0 && iteration <= world_.unlockedIteration()) {
+                    if (iteration == 7) {
+                        world_.setBattlePath(item->data(0, Qt::UserRole + 1).toBool());
+                    }
+                    startIteration(iteration);
+                }
+            });
+    rebuildChapterTree();
+
     connect(backButton, &QPushButton::clicked, this, [this]() {
         screens_->setCurrentWidget(mainMenu_);
     });
     return page;
+}
+
+void MainWindow::rebuildChapterTree() {
+    if (!chapterTree_) {
+        return;
+    }
+    chapterTree_->clear();
+    addChapterTreeItem(nullptr, 1, world_.getBattlePath());
+    chapterTree_->expandAll();
+}
+
+QTreeWidgetItem* MainWindow::addChapterTreeItem(QTreeWidgetItem* parent, int iteration,
+                                                bool battlePath) {
+    QTreeWidgetItem* chapter = parent ? new QTreeWidgetItem(parent)
+                                      : new QTreeWidgetItem(chapterTree_);
+    const bool unlocked = iteration <= world_.unlockedIteration();
+    const QString state = unlocked ? QStringLiteral("ОТКРЫТА")
+                                   : QStringLiteral("ЗАКРЫТА");
+    QString pathLabel;
+    if (iteration == 7) {
+        pathLabel = battlePath ? QStringLiteral(" · БИТВА") : QStringLiteral(" · МИР");
+    }
+    chapter->setText(0, QStringLiteral("ГЛАВА %1 · %2%3   [%4]")
+                            .arg(iteration)
+                            .arg(QString::fromUtf8(kChapterTitles[iteration - 1]))
+                            .arg(pathLabel)
+                            .arg(state));
+    chapter->setData(0, Qt::UserRole, iteration);
+    chapter->setData(0, Qt::UserRole + 1, battlePath);
+    if (!unlocked) {
+        chapter->setDisabled(true);
+    }
+    if (unlocked) {
+        chapter->setForeground(0, QBrush(QColor("#f0c878")));
+    }
+
+    for (int i = 0; i < kPlotEndingCounts[iteration - 1]; ++i) {
+        const PlotEnding& route = kPlotEndings[iteration - 1][i];
+        const int nextIteration = World::nextIterationForEnding(route.id);
+        const bool opensNext = nextIteration == iteration + 1;
+        const bool completed = world_.isEndingCompleted(route.id);
+        QString routeText = completed ? QStringLiteral("✓  ") : QStringLiteral("○  ");
+        routeText += QString::fromUtf8(route.title);
+        if (opensNext) {
+            routeText += QStringLiteral("  →  Глава %1").arg(nextIteration);
+        } else if (iteration == 7) {
+            routeText += QStringLiteral("  ·  финал");
+        }
+
+        QTreeWidgetItem* ending = new QTreeWidgetItem(chapter);
+        ending->setText(0, routeText);
+        ending->setData(0, Qt::UserRole, 0);
+        if (opensNext) {
+            ending->setForeground(0, QBrush(QColor("#d7a85a")));
+        } else {
+            ending->setForeground(0, QBrush(QColor("#a7adba")));
+        }
+        if (completed) {
+            ending->setForeground(0, QBrush(QColor("#8fca9b")));
+        }
+        ending->setToolTip(0, opensNext
+                                  ? QStringLiteral("Эта концовка открывает следующую главу.")
+                                  : QStringLiteral("Эта концовка не открывает следующую главу."));
+
+        if (opensNext && nextIteration <= 7) {
+            const bool nextBattlePath = route.id == std::string("ending_battle")
+                                            ? true
+                                            : route.id == std::string("ending_stay")
+                                                  ? false
+                                                  : battlePath;
+            addChapterTreeItem(ending, nextIteration, nextBattlePath);
+        }
+    }
+    return chapter;
 }
 
 QWidget* MainWindow::createGameScreen() {
@@ -260,6 +362,10 @@ QWidget* MainWindow::createGameScreen() {
     artScroll->setMinimumWidth(280);
     artScroll->setWidget(sceneArt_);
     leftLayout->addWidget(artScroll, 1);
+    leftLayout->addWidget(makeLabel(QStringLiteral("МАРШРУТ"), "panelLabel"));
+    locationMapLabel_ = makeLabel(QString(), "locationMap");
+    locationMapLabel_->setTextFormat(Qt::RichText);
+    leftLayout->addWidget(locationMapLabel_);
     leftLayout->addWidget(makeLabel(QStringLiteral("СОСТОЯНИЕ"), "panelLabel"));
     sceneText_ = makeLabel(QString(), "story");
     inventoryLabel_ = makeLabel(QString(), "inventory");
@@ -440,6 +546,47 @@ void MainWindow::renderScene(const Scene& scene) {
     }
     sceneArt_->setText(fromUtf8(book_.loadAscii(scene.ascii)));
     sceneArt_->setVisible(!scene.ascii.empty());
+    const struct {
+        const char* id;
+        const char* title;
+    } route[] = {
+        {"home", "Дом"},
+        {"field", "Поле"},
+        {"forge_trail", "Тропа к кузнице"},
+        {"forge", "Кузница"},
+        {"gates", "Ворота замка"},
+        {"castle", "Замок"},
+        {"stairs", "Лестница"},
+        {"wizard", "Комната колдуна"}
+    };
+    const auto locationLine = [&scene](const char* id, const char* title) {
+        const QString label = QString::fromUtf8(title);
+        if (scene.location == id) {
+            return QStringLiteral("<b style='color:#f0c878'>● %1</b>").arg(label);
+        }
+        return QStringLiteral("○ %1").arg(label);
+    };
+    QString map = locationLine(route[0].id, route[0].title)
+        + QStringLiteral("<br>↓<br>")
+        + locationLine(route[1].id, route[1].title);
+    const bool forgePathVisible = scene.id == "field_paths"
+        || scene.id == "forge_trail" || scene.id == "forge";
+    if (forgePathVisible) {
+        map += QStringLiteral("<br>&nbsp;&nbsp;└→ ")
+            + locationLine(route[2].id, route[2].title)
+            + QStringLiteral("<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└→ ")
+            + locationLine(route[3].id, route[3].title);
+    }
+    map += QStringLiteral("<br>↓<br>")
+        + locationLine(route[4].id, route[4].title)
+        + QStringLiteral("<br>↓<br>")
+        + locationLine(route[5].id, route[5].title)
+        + QStringLiteral("<br>↓<br>")
+        + locationLine(route[6].id, route[6].title)
+        + QStringLiteral("<br>↓<br>")
+        + locationLine(route[7].id, route[7].title);
+    locationMapLabel_->setText(map);
+    locationMapLabel_->setVisible(!scene.location.empty());
     sceneText_->setText(fromUtf8(scene.text));
     updateInventory();
 
@@ -683,19 +830,5 @@ void MainWindow::refreshProgress() {
                 .arg(world_.unlockedIteration())
                 .arg(static_cast<int>(world_.completedEndings().size())));
     }
-    const QList<QPushButton*> chapterButtons =
-        chapterMap_->findChildren<QPushButton*>();
-    for (QPushButton* button : chapterButtons) {
-        const int iteration = button->property("iteration").toInt();
-        if (iteration < 1 || iteration > 7) {
-            continue;
-        }
-        const bool unlocked = iteration <= world_.unlockedIteration();
-        button->setEnabled(unlocked);
-        button->setText(QStringLiteral("ГЛАВА %1\n%2\n\n%3")
-                            .arg(iteration)
-                            .arg(QString::fromUtf8(kChapterTitles[iteration - 1]))
-                            .arg(unlocked ? QStringLiteral("◆  ОТКРЫТА")
-                                          : QStringLiteral("ЗАКРЫТА")));
-    }
+    rebuildChapterTree();
 }

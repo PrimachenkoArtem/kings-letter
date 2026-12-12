@@ -4,58 +4,116 @@
 
 [scene:letter]
 type=narration
-title=Письмо короля
+title=Дом героя
+location=home
 ascii=letter
 text=Гонцы стучат в дверь до рассвета. На пергаменте — королевская печать.
 text=«Золото казны похищено. Колдун укрылся в северном замке. Верни сокровище —
 text=или не возвращайся». Подпись дрожит, будто писали в спешке.
-actions=next:Принять приказ:next=choose_weapon
+actions=next:Собраться и выйти:next=choose_weapon
 
 [scene:choose_weapon]
 type=choice
-title=Оружейная у ворот
+title=Дом героя
+location=home
 ascii=letter
-text=У стойки лежит отцовский меч. Стража смотрит молча. Можно уйти с клинком,
-text=пойти с пустыми руками — или бросить всё и сдаться королю сразу.
-actions=take_sword:Взять меч:next=clearing
+text=У двери лежит отцовский меч. Можно взять его или отправиться в путь без оружия.
+actions=take_sword:Взять меч и выйти:next=clearing
 actions=no_sword:Идти без меча:next=clearing
 actions=surrender:Сдаться и забыть приказ:ending=sleep
 
 [scene:clearing]
-type=narration
-title=Полянка
+type=choice
+title=Поле
+location=field
 ascii=meadow
 text=Тропа выводит на поляну. Ветер качает высокую траву, вдали чернеет зубчатый
 text=силуэт замка. Птицы смолкают, будто кто-то слушает каждый шаг.
-actions=next:Идти к замку:next=castle
+actions=look:Осмотреться:next=field_paths
+actions=to_gate:Идти к воротам замка:next=castle_gate
+
+[scene:field_paths]
+type=choice
+title=Поле
+location=field
+ascii=meadow
+text=Осмотревшись, герой замечает боковую тропу к старой кузнице и дорогу,
+text=ведущую прямо к воротам замка.
+actions=to_forge:Пойти по тропе к кузнецу:next=forge_trail
+actions=to_gate:Продолжить путь к воротам:next=castle_gate
+
+[scene:forge_trail]
+type=narration
+title=Тропа к кузнице
+location=forge_trail
+ascii=meadow
+text=Узкая тропа уходит от поля к кузнице у опушки.
+actions=enter:Подойти к кузнице:next=forge
+
+[scene:forge]
+type=narration
+title=Кузница
+location=forge
+ascii=forge
+text=В кузнице тихо. В этой главе герой осматривает место и возвращается на дорогу.
+actions=return:Вернуться на поле:next=field_paths
+
+[scene:castle_gate]
+type=choice
+title=Ворота замка
+location=gates
+ascii=castle
+text=Перед героем возвышаются ворота. Можно осмотреть следы у входа или войти внутрь.
+actions=look:Осмотреться у ворот:next=gate_inspect
+actions=enter:Войти в замок:next=castle
+
+[scene:gate_inspect]
+type=narration
+title=У ворот замка
+location=gates
+ascii=castle
+text=На камне видны следы волочения сундуков. Золото действительно пронесли внутрь.
+actions=enter:Войти в замок:next=castle
 
 [scene:castle]
+type=choice
+title=Замок
+location=castle
+ascii=castle
+text=Внутри пахнет гарью и старым воском. Доступны только общий осмотр и лестница наверх;
+text=в комнаты герой не заходит.
+actions=look:Осмотреться в замке:next=castle_inspect
+actions=stairs:Подняться по лестнице:next=stairs
+
+[scene:castle_inspect]
 type=narration
 title=Замок
+location=castle
 ascii=castle
-text=Ворота приоткрыты. На камне — следы волочения сундуков. Внутри пахнет гарью
-text=и старым воском. Золото точно пронесли сюда.
-actions=next:Войти:next=corridor
-
-[scene:corridor]
-type=narration
-title=Коридор
-ascii=corridor
-text=Длинный коридор. Факелы горят ровно, без сквозняка — значит, магия держит
-text=пламя. Впереди узкая лестница вверх, туда, где обычно живут хозяева башен.
-actions=next:К лестнице:next=stairs
+text=Факелы горят ровно, без сквозняка — магия удерживает пламя. Впереди лестница,
+text=ведущая к комнате колдуна. Двери боковых комнат закрыты.
+actions=stairs:Подняться по лестнице:next=stairs
 
 [scene:stairs]
 type=narration
 title=Лестница
+location=stairs
 ascii=stairs
 text=Ступени крутые, винтом. С каждым пролётом воздух гуще. Наверху слышен шорох
 text=страниц и тихий смех. Колдун знает, что вы пришли.
 actions=next:Подняться к колдуну:next=confront
 
 [scene:confront]
-type=ending_gate
+type=choice
 title=Колдун
+location=wizard
 ascii=wizard
 text=В зале за столом сидит колдун. Груды золота отбрасывают тёплый свет.
-text=Он поднимает руку — и исход зависит от того, взяли ли вы меч.
+text=Он поднимает руку. Герой не отступает и должен атаковать.
+actions=attack:Атаковать:next=attack_resolve
+
+[scene:attack_resolve]
+type=ending_gate
+title=Атака
+location=wizard
+text=Герой бросается в атаку. Исход зависит от того, взял ли он меч.

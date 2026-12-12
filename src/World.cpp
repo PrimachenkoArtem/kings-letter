@@ -129,40 +129,57 @@ void World::markEndingCompleted(const std::string& id) {
     if (!isEndingCompleted(id)) {
         completedEndings_.push_back(id);
     }
-    // После любой концовки героя открываем итерацию колдуна.
-    if (id == "sleep" || id == "strangle" || id == "no_chance") {
-        unlockIteration(2);
-    }
-    if (id == "wizard_win" || id == "wizard_lose" || id == "wizard_surrender") {
-        unlockIteration(3);
-    }
-    // Концовки итерации 3 (герой у кузницы) открывают итерацию 4 — Колдуна с телефоном.
-    if (id == "burned" || id == "honest_fight" || id == "slain_melee") {
-        unlockIteration(4);
-    }
-    // Любая концовка итерации 4 открывает итерацию 5 — Героя против орков.
-    if (id == "orc_bodyguards" || id == "no_preparation"
-        || id == "paranoia" || id == "too_confident") {
-        unlockIteration(5);
-    }
-    // Концовки итерации 5 открывают итерацию 6 — финальный выбор Колдуна.
-    if (id == "window_victory" || id == "exhausted" || id == "frog_defeat"
-        || id == "burned" || id == "slain_melee") {
-        unlockIteration(6);
-    }
-    // Концовки итерации 6 открывают итерацию 7 и выбирают её ветку.
     if (id == "ending_stay") {
         battlePath_ = false;
-        unlockIteration(7);
-    }
-    if (id == "ending_battle") {
+    } else if (id == "ending_battle") {
         battlePath_ = true;
-        unlockIteration(7);
     }
+
+    recalculateUnlockedIteration();
 }
 
 const std::vector<std::string>& World::completedEndings() const {
     return completedEndings_;
+}
+
+int World::nextIterationForEnding(const std::string& id) {
+    if (id == "no_chance" || id == "strangle") {
+        return 2;
+    }
+    if (id == "wizard_win") {
+        return 3;
+    }
+    if (id == "honest_fight") {
+        return 4;
+    }
+    if (id == "orc_bodyguards") {
+        return 5;
+    }
+    if (id == "window_victory") {
+        return 6;
+    }
+    if (id == "ending_stay" || id == "ending_battle") {
+        return 7;
+    }
+    return 0;
+}
+
+void World::recalculateUnlockedIteration() {
+    unlockedIteration_ = 1;
+    for (;;) {
+        const int nextIteration = unlockedIteration_ + 1;
+        bool hasProgressEnding = false;
+        for (std::size_t i = 0; i < completedEndings_.size(); ++i) {
+            if (nextIterationForEnding(completedEndings_[i]) == nextIteration) {
+                hasProgressEnding = true;
+                break;
+            }
+        }
+        if (!hasProgressEnding) {
+            break;
+        }
+        unlockIteration(nextIteration);
+    }
 }
 
 int World::unlockedIteration() const {
@@ -249,6 +266,7 @@ bool World::load() {
             battlePath_ = (value == "1");
         }
     }
+    recalculateUnlockedIteration();
     return true;
 }
 

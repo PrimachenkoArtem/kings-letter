@@ -17,6 +17,7 @@ struct Scene {
     std::string id;
     std::string type;      // narration | choice | ending_gate | gate_armor | gate_sword
     std::string title;
+    std::string location;
     std::string ascii;     // имя файла в game_data/ascii/
     std::string text;
     std::string fail_ending;

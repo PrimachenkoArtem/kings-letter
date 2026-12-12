@@ -61,3 +61,22 @@ if(Qt6_FOUND)
         target_compile_options(kings_letter_gui PRIVATE -Wall -Wextra -Wpedantic)
     endif()
 endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(world_progression_test
+        tests/WorldProgressionTest.cpp
+        src/World.cpp
+    )
+    target_include_directories(world_progression_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_compile_definitions(world_progression_test PRIVATE GAME_DATA_DIR="${GAME_DATA_DIR}")
+    add_test(NAME world_progression COMMAND world_progression_test)
+
+    add_executable(scene_location_test
+        tests/SceneLocationTest.cpp
+        src/Scene.cpp
+    )
+    target_include_directories(scene_location_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_compile_definitions(scene_location_test PRIVATE GAME_DATA_DIR="${GAME_DATA_DIR}")
+    add_test(NAME scene_locations COMMAND scene_location_test)
+endif()
