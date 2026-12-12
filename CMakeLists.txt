@@ -38,3 +38,26 @@ if(MSVC)
 else()
     target_compile_options(kings_letter PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+
+# Qt-интерфейс собирается отдельной целью, чтобы консольная версия оставалась
+# доступной на системах без установленного Qt.
+find_package(Qt6 6.2 COMPONENTS Widgets QUIET)
+if(Qt6_FOUND)
+    add_executable(kings_letter_gui
+        src/gui/main.cpp
+        src/gui/MainWindow.cpp
+        src/Hero.cpp
+        src/Villain.cpp
+        src/World.cpp
+        src/Scene.cpp
+    )
+    target_include_directories(kings_letter_gui PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_compile_definitions(kings_letter_gui PRIVATE GAME_DATA_DIR="${GAME_DATA_DIR}")
+    target_link_libraries(kings_letter_gui PRIVATE Qt6::Widgets)
+
+    if(MSVC)
+        target_compile_options(kings_letter_gui PRIVATE /utf-8 /W4)
+    else()
+        target_compile_options(kings_letter_gui PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endif()

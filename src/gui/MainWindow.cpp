@@ -1,0 +1,533 @@
+#include "MainWindow.h"
+
+#include "Hero.h"
+#include "PathUtil.h"
+#include "Villain.h"
+
+#include <QFontDatabase>
+#include <QFrame>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLayoutItem>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QStackedWidget>
+#include <QStringList>
+#include <QVBoxLayout>
+#include <QWidget>
+
+namespace {
+
+const char* kChapterTitles[] = {
+    "Герой и письмо",
+    "Колдун",
+    "Кузница",
+    "Осмотр замка",
+    "Герой у ворот",
+    "Выбор колдуна",
+    "Последняя встреча"
+};
+
+const char* kRoomIds[] = {"basement", "alchemy", "library", "office"};
+const char* kRoomTitles[] = {"Подвал", "Алхимическая", "Библиотека", "Кабинет"};
+
+QString fromUtf8(const std::string& value) {
+    return QString::fromUtf8(value.data(), static_cast<int>(value.size()));
+}
+
+QLabel* makeLabel(const QString& text, const QString& styleClass = QString()) {
+    QLabel* label = new QLabel(text);
+    label->setWordWrap(true);
+    if (!styleClass.isEmpty()) {
+        label->setProperty("class", styleClass);
+    }
+    return label;
+}
+
+QPushButton* makeButton(const QString& text, const QString& styleClass = QString()) {
+    QPushButton* button = new QPushButton(text);
+    if (!styleClass.isEmpty()) {
+        button->setProperty("class", styleClass);
+    }
+    return button;
+}
+
+}  // namespace
+
+MainWindow::MainWindow()
+    : screens_(new QStackedWidget)
+    , mainMenu_(nullptr)
+    , chapterMap_(nullptr)
+    , gameScreen_(nullptr)
+    , castleScreen_(nullptr)
+    , progressLabel_(nullptr)
+    , sceneTitle_(nullptr)
+    , sceneArt_(nullptr)
+    , sceneText_(nullptr)
+    , inventoryLabel_(nullptr)
+    , endingTitle_(nullptr)
+    , endingText_(nullptr)
+    , castleTitle_(nullptr)
+    , castleText_(nullptr)
+    , castleStatus_(nullptr)
+    , callOrcsButton_(nullptr)
+    , actionLayout_(nullptr) {
+    setWindowTitle(QStringLiteral("Письмо короля"));
+    setMinimumSize(900, 620);
+    resize(1100, 720);
+
+    world_.load();
+    mainMenu_ = createMainMenu();
+    chapterMap_ = createChapterMap();
+    gameScreen_ = createGameScreen();
+    castleScreen_ = createCastleScreen();
+    QWidget* endingScreen = new QWidget;
+    QVBoxLayout* endingLayout = new QVBoxLayout(endingScreen);
+    endingLayout->setContentsMargins(72, 54, 72, 48);
+    endingLayout->setSpacing(18);
+    endingTitle_ = makeLabel(QString(), "title");
+    endingText_ = makeLabel(QString(), "endingText");
+    QPushButton* menuButton = makeButton(QStringLiteral("В главное меню"), "primary");
+    menuButton->setMaximumWidth(320);
+    endingLayout->addWidget(makeLabel(QStringLiteral("ИСТОРИЯ ЗАВЕРШЕНА"), "eyebrow"));
+    endingLayout->addWidget(endingTitle_);
+    endingLayout->addWidget(endingText_, 1);
+    endingLayout->addWidget(menuButton, 0, Qt::AlignLeft);
+
+    screens_->addWidget(mainMenu_);
+    screens_->addWidget(chapterMap_);
+    screens_->addWidget(gameScreen_);
+    screens_->addWidget(castleScreen_);
+    screens_->addWidget(endingScreen);
+    setCentralWidget(screens_);
+    refreshProgress();
+    connect(menuButton, &QPushButton::clicked, this, [this]() { returnToMenu(); });
+
+    setStyleSheet(QStringLiteral(
+        "QMainWindow, QWidget { background: #10131b; color: #e8eaf0; "
+        "font-family: 'Avenir Next', 'Segoe UI', sans-serif; }"
+        "QLabel[class='eyebrow'] { color: #d7a85a; font-size: 13px; "
+        "font-weight: 700; letter-spacing: 2px; }"
+        "QLabel[class='title'] { color: #f5f0e6; font-size: 34px; "
+        "font-weight: 700; }"
+        "QLabel[class='subtitle'] { color: #a7adba; font-size: 16px; }"
+        "QLabel[class='sectionTitle'] { color: #f5f0e6; font-size: 25px; "
+        "font-weight: 700; }"
+        "QLabel[class='muted'] { color: #a7adba; font-size: 14px; }"
+        "QLabel[class='progress'] { color: #d7a85a; font-size: 14px; "
+        "font-weight: 600; }"
+        "QLabel[class='art'] { background: #171b24; color: #d7a85a; "
+        "border: 1px solid #343b49; border-radius: 10px; padding: 14px; }"
+        "QLabel[class='story'] { background: #171b24; color: #e8eaf0; "
+        "border-radius: 10px; padding: 18px; font-size: 17px; }"
+        "QLabel[class='inventory'] { color: #d7a85a; background: #171b24; "
+        "border-radius: 8px; padding: 12px; }"
+        "QLabel[class='endingText'] { color: #e8eaf0; font-size: 18px; "
+        "background: #171b24; border-radius: 10px; padding: 24px; }"
+        "QPushButton { background: #1b202b; border: 1px solid #343b49; "
+        "border-radius: 10px; padding: 14px 18px; color: #e8eaf0; "
+        "font-size: 15px; text-align: left; }"
+        "QPushButton:hover { background: #252c39; border-color: #d7a85a; }"
+        "QPushButton[class='primary'] { background: #bd8740; border: 0; "
+        "color: #17130e; font-weight: 700; }"
+        "QPushButton[class='primary']:hover { background: #d7a85a; }"
+        "QPushButton[class='chapter'] { min-height: 84px; font-size: 16px; "
+        "font-weight: 600; }"
+        "QPushButton[class='chapter']:disabled { color: #697180; "
+        "background: #151922; border-color: #252a34; }"
+        "QPushButton[class='back'] { background: transparent; border: 0; "
+        "color: #c1c6d0; padding-left: 0; }"
+    ));
+}
+
+QWidget* MainWindow::createMainMenu() {
+    QWidget* page = new QWidget;
+    QVBoxLayout* layout = new QVBoxLayout(page);
+    layout->setContentsMargins(72, 54, 72, 48);
+    layout->setSpacing(18);
+    layout->addWidget(makeLabel(QStringLiteral("ТЕКСТОВОЕ ПРИКЛЮЧЕНИЕ"), "eyebrow"));
+    layout->addSpacing(30);
+    layout->addWidget(makeLabel(QStringLiteral("Письмо короля"), "title"));
+    layout->addWidget(makeLabel(
+        QStringLiteral("Семь глав. Несколько решений. Ни одна история не заканчивается одинаково."),
+        "subtitle"));
+    layout->addSpacing(30);
+
+    QPushButton* continueButton = makeButton(QStringLiteral("Продолжить  →"), "primary");
+    continueButton->setMaximumWidth(360);
+    layout->addWidget(continueButton, 0, Qt::AlignLeft);
+    QPushButton* chaptersButton = makeButton(QStringLiteral("Карта глав"));
+    chaptersButton->setMaximumWidth(360);
+    layout->addWidget(chaptersButton, 0, Qt::AlignLeft);
+    layout->addStretch();
+    progressLabel_ = makeLabel(QString(), "progress");
+    layout->addWidget(progressLabel_);
+    layout->addWidget(makeLabel(QStringLiteral("Qt-интерфейс · единое окно"), "muted"));
+
+    connect(continueButton, &QPushButton::clicked, this, [this]() {
+        startIteration(world_.unlockedIteration());
+    });
+    connect(chaptersButton, &QPushButton::clicked, this, [this]() {
+        screens_->setCurrentWidget(chapterMap_);
+    });
+    return page;
+}
+
+QWidget* MainWindow::createChapterMap() {
+    QWidget* page = new QWidget;
+    QVBoxLayout* layout = new QVBoxLayout(page);
+    layout->setContentsMargins(56, 38, 56, 42);
+    layout->setSpacing(18);
+    QPushButton* backButton = makeButton(QStringLiteral("←  Главное меню"), "back");
+    layout->addWidget(backButton, 0, Qt::AlignLeft);
+    layout->addWidget(makeLabel(QStringLiteral("Путь истории"), "sectionTitle"));
+    layout->addWidget(makeLabel(
+        QStringLiteral("Открытые главы доступны для повторного прохождения."),
+        "muted"));
+
+    QGridLayout* grid = new QGridLayout;
+    grid->setHorizontalSpacing(14);
+    grid->setVerticalSpacing(14);
+    for (int i = 0; i < 7; ++i) {
+        const int iteration = i + 1;
+        const bool unlocked = iteration <= world_.unlockedIteration();
+        const QString marker = unlocked ? QStringLiteral("◆  ОТКРЫТА")
+                                        : QStringLiteral("ЗАКРЫТА");
+        const QString title = QStringLiteral("ГЛАВА %1\n%2\n\n%3")
+                                  .arg(iteration)
+                                  .arg(QString::fromUtf8(kChapterTitles[i]))
+                                  .arg(marker);
+        QPushButton* chapterButton = makeButton(title, "chapter");
+        chapterButton->setProperty("iteration", iteration);
+        chapterButton->setEnabled(unlocked);
+        chapterButton->setMinimumHeight(116);
+        grid->addWidget(chapterButton, i / 2, i % 2);
+        connect(chapterButton, &QPushButton::clicked, this, [this, iteration]() {
+            startIteration(iteration);
+        });
+    }
+    layout->addLayout(grid);
+    layout->addStretch();
+    connect(backButton, &QPushButton::clicked, this, [this]() {
+        screens_->setCurrentWidget(mainMenu_);
+    });
+    return page;
+}
+
+QWidget* MainWindow::createGameScreen() {
+    QWidget* page = new QWidget;
+    QVBoxLayout* layout = new QVBoxLayout(page);
+    layout->setContentsMargins(52, 32, 52, 36);
+    layout->setSpacing(14);
+    QPushButton* backButton = makeButton(QStringLiteral("←  Выйти в меню"), "back");
+    layout->addWidget(backButton, 0, Qt::AlignLeft);
+    sceneTitle_ = makeLabel(QString(), "sectionTitle");
+    layout->addWidget(sceneTitle_);
+    sceneArt_ = makeLabel(QString(), "art");
+    sceneArt_->setTextFormat(Qt::PlainText);
+    sceneArt_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    sceneArt_->setMaximumHeight(190);
+    sceneArt_->setAlignment(Qt::AlignCenter);
+    layout->addWidget(sceneArt_);
+    sceneText_ = makeLabel(QString(), "story");
+    layout->addWidget(sceneText_);
+    inventoryLabel_ = makeLabel(QString(), "inventory");
+    layout->addWidget(inventoryLabel_);
+
+    QScrollArea* choicesScroll = new QScrollArea;
+    choicesScroll->setWidgetResizable(true);
+    choicesScroll->setFrameShape(QFrame::NoFrame);
+    QWidget* choices = new QWidget;
+    actionLayout_ = new QVBoxLayout(choices);
+    actionLayout_->setContentsMargins(0, 0, 0, 0);
+    actionLayout_->setSpacing(8);
+    choicesScroll->setWidget(choices);
+    layout->addWidget(choicesScroll, 1);
+
+    connect(backButton, &QPushButton::clicked, this, [this]() { returnToMenu(); });
+    return page;
+}
+
+QWidget* MainWindow::createCastleScreen() {
+    QWidget* page = new QWidget;
+    QVBoxLayout* layout = new QVBoxLayout(page);
+    layout->setContentsMargins(52, 36, 52, 40);
+    layout->setSpacing(16);
+    QPushButton* backButton = makeButton(QStringLiteral("←  Вернуться к истории"), "back");
+    layout->addWidget(backButton, 0, Qt::AlignLeft);
+    layout->addWidget(makeLabel(QStringLiteral("Осмотр замка"), "eyebrow"));
+
+    QGridLayout* rooms = new QGridLayout;
+    for (int i = 0; i < 4; ++i) {
+        QPushButton* roomButton = makeButton(QString::fromUtf8(kRoomTitles[i]));
+        rooms->addWidget(roomButton, 0, i);
+        connect(roomButton, &QPushButton::clicked, this, [this, i]() {
+            showCastleRoom(kRoomIds[i]);
+        });
+    }
+    layout->addLayout(rooms);
+    castleTitle_ = makeLabel(QString(), "sectionTitle");
+    castleText_ = makeLabel(QString(), "story");
+    castleText_->setMinimumHeight(180);
+    castleStatus_ = makeLabel(QString(), "muted");
+    layout->addWidget(castleTitle_);
+    layout->addWidget(castleText_, 1);
+    layout->addWidget(castleStatus_);
+    callOrcsButton_ = makeButton(QStringLiteral("Позвонить оркам"));
+    QPushButton* finishButton = makeButton(QStringLiteral("Закончить осмотр →"), "primary");
+    QHBoxLayout* controls = new QHBoxLayout;
+    controls->addWidget(callOrcsButton_);
+    controls->addStretch();
+    controls->addWidget(finishButton);
+    layout->addLayout(controls);
+
+    connect(callOrcsButton_, &QPushButton::clicked, this, [this]() {
+        world_.setOrcsGuarding(true);
+        callOrcsButton_->setEnabled(false);
+        castleStatus_->setText(QStringLiteral(
+            "Орки вызваны и держат ворота. Теперь можно вернуться к истории."));
+        updateInventory();
+    });
+    connect(finishButton, &QPushButton::clicked, this, [this]() { returnFromCastle(); });
+    connect(backButton, &QPushButton::clicked, this, [this]() { returnFromCastle(); });
+    showCastleRoom("basement");
+    return page;
+}
+
+void MainWindow::startIteration(int iteration) {
+    const bool keepArmor = iteration >= 4 && world_.hasArmor();
+    world_.resetPlaythrough();
+    if (keepArmor) {
+        world_.setHasArmor(true);
+    }
+
+    if (iteration <= 1) {
+        role_.reset(new Hero(world_, 1));
+    } else if (iteration == 2) {
+        role_.reset(new Villain(world_));
+    } else if (iteration == 3) {
+        role_.reset(new Hero(world_, 3));
+    } else if (iteration == 4) {
+        role_.reset(new Villain(world_, 4));
+    } else if (iteration == 5) {
+        role_.reset(new Hero(world_, 5));
+    } else if (iteration == 6) {
+        role_.reset(new Villain(world_, 6));
+    } else {
+        role_.reset(new Hero(world_, 7));
+    }
+
+    if (!book_.loadFromFile(gameDataFile(role_->sceneFile()))) {
+        QMessageBox::critical(this, QStringLiteral("Не удалось начать главу"),
+                              QStringLiteral("Не удалось загрузить файл сцен:\n%1")
+                                  .arg(fromUtf8(role_->sceneFile())));
+        returnToMenu();
+        return;
+    }
+    advanceToScene(role_->startSceneId());
+}
+
+void MainWindow::advanceToScene(const std::string& sceneId) {
+    std::string nextId = sceneId;
+    while (!nextId.empty()) {
+        const Scene* scene = book_.find(nextId);
+        if (!scene) {
+            QMessageBox::critical(this, QStringLiteral("Ошибка сценария"),
+                                  QStringLiteral("Сцена «%1» не найдена.")
+                                      .arg(fromUtf8(nextId)));
+            returnToMenu();
+            return;
+        }
+
+        if (scene->type == "ending_gate") {
+            finishEnding(world_.hasSword() ? "no_chance" : "strangle");
+            return;
+        }
+        if (scene->type == "branch_pouch") {
+            nextId = world_.hasCoinPouch() ? scene->ok_next : scene->fail_next;
+            continue;
+        }
+        if (scene->type == "gate_armor") {
+            if (!world_.hasArmor()) {
+                finishEnding(scene->fail_ending);
+                return;
+            }
+            nextId = scene->ok_next;
+            continue;
+        }
+        if (scene->type == "gate_sword") {
+            finishEnding(world_.hasSword() ? scene->win_ending : scene->fail_ending);
+            return;
+        }
+        if (scene->type == "gate_orcs") {
+            finishEnding(world_.orcsGuarding() ? scene->win_ending : scene->fail_ending);
+            return;
+        }
+        if (scene->type == "gate_books") {
+            nextId = world_.libraryBooksRead() >= 3 ? scene->ok_next : scene->fail_next;
+            continue;
+        }
+        if (scene->type == "gate_equipment") {
+            if (world_.hasSword() && world_.hasArmor()) {
+                nextId = scene->ok_next;
+                continue;
+            }
+            finishEnding(scene->fail_ending);
+            return;
+        }
+        currentScene_ = *scene;
+        renderScene(currentScene_);
+        screens_->setCurrentWidget(gameScreen_);
+        return;
+    }
+
+    QMessageBox::critical(this, QStringLiteral("Ошибка сценария"),
+                          QStringLiteral("У сцены отсутствует следующий переход."));
+    returnToMenu();
+}
+
+void MainWindow::renderScene(const Scene& scene) {
+    sceneTitle_->setText(scene.title.empty() ? fromUtf8(scene.id) : fromUtf8(scene.title));
+    sceneArt_->setText(fromUtf8(book_.loadAscii(scene.ascii)));
+    sceneArt_->setVisible(!scene.ascii.empty());
+    sceneText_->setText(fromUtf8(scene.text));
+    updateInventory();
+
+    while (QLayoutItem* item = actionLayout_->takeAt(0)) {
+        delete item->widget();
+        delete item;
+    }
+    for (std::size_t i = 0; i < scene.actions.size(); ++i) {
+        const QString actionLabel = QStringLiteral("%1   %2")
+                                       .arg(static_cast<int>(i + 1))
+                                       .arg(fromUtf8(scene.actions[i].label));
+        QPushButton* actionButton = makeButton(actionLabel);
+        actionLayout_->addWidget(actionButton);
+        connect(actionButton, &QPushButton::clicked, this, [this, i]() {
+            selectAction(i);
+        });
+    }
+    if (scene.actions.empty()) {
+        sceneText_->setText(sceneText_->text()
+                            + QStringLiteral("\n\n[В этой сцене нет доступных действий.]"));
+    }
+}
+
+void MainWindow::selectAction(std::size_t actionIndex) {
+    if (actionIndex >= currentScene_.actions.size()) {
+        return;
+    }
+    const SceneAction action = currentScene_.actions[actionIndex];
+    if (action.id == "explore_castle") {
+        enterCastleExplore(action.next);
+        return;
+    }
+
+    role_->performAction(action.id);
+    if (!action.ending.empty()) {
+        finishEnding(action.ending);
+        return;
+    }
+    if (role_->checkWinCondition() || role_->checkLoseCondition()) {
+        finishEnding(world_.currentEnding());
+        return;
+    }
+    advanceToScene(action.next);
+}
+
+void MainWindow::finishEnding(const std::string& endingId) {
+    world_.setCurrentEnding(endingId);
+    world_.markEndingCompleted(endingId);
+    if (!world_.save()) {
+        QMessageBox::warning(this, QStringLiteral("Сохранение не удалось"),
+                             QStringLiteral("Концовка достигнута, но прогресс не удалось сохранить."));
+    }
+
+    const bool won = role_ && role_->checkWinCondition();
+    endingTitle_->setText(won ? QStringLiteral("Успех") : QStringLiteral("Концовка"));
+    QString ending = fromUtf8(book_.loadEnding(endingId));
+    if (role_) {
+        ending += QStringLiteral("\n\n%1 — %2")
+                      .arg(fromUtf8(role_->getName()), fromUtf8(role_->getGoal()));
+    }
+    endingText_->setText(ending);
+    refreshProgress();
+    screens_->setCurrentWidget(endingText_->parentWidget());
+}
+
+void MainWindow::enterCastleExplore(const std::string& nextSceneId) {
+    returnSceneId_ = nextSceneId;
+    castleStatus_->setText(world_.orcsGuarding()
+                               ? QStringLiteral("Орки уже вызваны.")
+                               : QStringLiteral("Выберите комнату для осмотра."));
+    showCastleRoom("basement");
+    screens_->setCurrentWidget(castleScreen_);
+}
+
+void MainWindow::showCastleRoom(const std::string& roomId) {
+    callOrcsButton_->setEnabled(roomId == "office" && !world_.orcsGuarding());
+    const Scene* room = book_.find(roomId);
+    if (room) {
+        castleTitle_->setText(room->title.empty() ? fromUtf8(roomId) : fromUtf8(room->title));
+        castleText_->setText(fromUtf8(room->text));
+    } else {
+        castleTitle_->setText(fromUtf8(roomId));
+        castleText_->setText(QStringLiteral("Здесь пока нет описания."));
+    }
+}
+
+void MainWindow::returnFromCastle() {
+    advanceToScene(returnSceneId_);
+}
+
+void MainWindow::returnToMenu() {
+    role_.reset();
+    if (!world_.save()) {
+        QMessageBox::warning(this, QStringLiteral("Сохранение не удалось"),
+                             QStringLiteral("Не удалось записать файл прогресса."));
+    }
+    refreshProgress();
+    screens_->setCurrentWidget(mainMenu_);
+}
+
+void MainWindow::updateInventory() {
+    if (!inventoryLabel_) {
+        return;
+    }
+    QStringList items;
+    items << (world_.hasSword() ? QStringLiteral("Меч") : QStringLiteral("Без меча"));
+    items << (world_.hasArmor() ? QStringLiteral("Броня") : QStringLiteral("Без брони"));
+    if (world_.hasCoinPouch()) {
+        items << QStringLiteral("Мешок с 50 монетами");
+    }
+    if (world_.orcsGuarding()) {
+        items << QStringLiteral("Орки у ворот");
+    }
+    inventoryLabel_->setText(QStringLiteral("СОСТОЯНИЕ  ·  %1").arg(items.join("   •   ")));
+}
+
+void MainWindow::refreshProgress() {
+    if (progressLabel_) {
+        progressLabel_->setText(
+            QStringLiteral("Открыто глав: %1 из 7    ·    Пройдено концовок: %2")
+                .arg(world_.unlockedIteration())
+                .arg(static_cast<int>(world_.completedEndings().size())));
+    }
+    const QList<QPushButton*> chapterButtons =
+        chapterMap_->findChildren<QPushButton*>();
+    for (QPushButton* button : chapterButtons) {
+        const int iteration = button->property("iteration").toInt();
+        if (iteration < 1 || iteration > 7) {
+            continue;
+        }
+        const bool unlocked = iteration <= world_.unlockedIteration();
+        button->setEnabled(unlocked);
+        button->setText(QStringLiteral("ГЛАВА %1\n%2\n\n%3")
+                            .arg(iteration)
+                            .arg(QString::fromUtf8(kChapterTitles[iteration - 1]))
+                            .arg(unlocked ? QStringLiteral("◆  ОТКРЫТА")
+                                          : QStringLiteral("ЗАКРЫТА")));
+    }
+}
