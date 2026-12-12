@@ -12,9 +12,9 @@
 #include <string>
 
 class QLabel;
-class QPushButton;
-class QVBoxLayout;
+class QGridLayout;
 class QStackedWidget;
+class QVBoxLayout;
 class QWidget;
 
 class MainWindow : public QMainWindow {
@@ -42,7 +42,7 @@ private:
     QLabel* castleTitle_;
     QLabel* castleText_;
     QLabel* castleStatus_;
-    QPushButton* callOrcsButton_;
+    QGridLayout* castleActionLayout_;
     QVBoxLayout* actionLayout_;
 
     QWidget* createMainMenu();
@@ -56,6 +56,9 @@ private:
     void finishEnding(const std::string& endingId);
     void enterCastleExplore(const std::string& nextSceneId);
     void showCastleRoom(const std::string& roomId);
+    void inspectCastleObject(const std::string& objectId);
+    void showAfterCallChoices();
+    void clearCastleActions();
     void returnFromCastle();
     void returnToMenu();
     void updateInventory();
