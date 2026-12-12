@@ -18,6 +18,9 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
+#include <utility>
+#include <vector>
+
 namespace {
 
 const char* kChapterTitles[] = {
@@ -63,6 +66,7 @@ MainWindow::MainWindow()
     , gameScreen_(nullptr)
     , castleScreen_(nullptr)
     , progressLabel_(nullptr)
+    , sceneContextLabel_(nullptr)
     , sceneTitle_(nullptr)
     , sceneArt_(nullptr)
     , sceneText_(nullptr)
@@ -72,7 +76,7 @@ MainWindow::MainWindow()
     , castleTitle_(nullptr)
     , castleText_(nullptr)
     , castleStatus_(nullptr)
-    , callOrcsButton_(nullptr)
+    , castleActionLayout_(nullptr)
     , actionLayout_(nullptr) {
     setWindowTitle(QStringLiteral("Письмо короля"));
     setMinimumSize(900, 620);
@@ -122,6 +126,8 @@ MainWindow::MainWindow()
         "border: 1px solid #343b49; border-radius: 10px; padding: 14px; }"
         "QLabel[class='story'] { background: #171b24; color: #e8eaf0; "
         "border-radius: 10px; padding: 18px; font-size: 17px; }"
+        "QLabel[class='panelLabel'] { color: #d7a85a; font-size: 12px; "
+        "font-weight: 700; letter-spacing: 1px; }"
         "QLabel[class='inventory'] { color: #d7a85a; background: #171b24; "
         "border-radius: 8px; padding: 12px; }"
         "QLabel[class='endingText'] { color: #e8eaf0; font-size: 18px; "
@@ -219,22 +225,58 @@ QWidget* MainWindow::createChapterMap() {
 QWidget* MainWindow::createGameScreen() {
     QWidget* page = new QWidget;
     QVBoxLayout* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(52, 32, 52, 36);
-    layout->setSpacing(14);
+    layout->setContentsMargins(40, 28, 40, 32);
+    layout->setSpacing(12);
+
+    QHBoxLayout* header = new QHBoxLayout;
     QPushButton* backButton = makeButton(QStringLiteral("←  Выйти в меню"), "back");
-    layout->addWidget(backButton, 0, Qt::AlignLeft);
+    header->addWidget(backButton, 0, Qt::AlignLeft);
+    header->addStretch();
+    sceneContextLabel_ = makeLabel(QString(), "progress");
+    header->addWidget(sceneContextLabel_, 0, Qt::AlignRight);
+    layout->addLayout(header);
+
     sceneTitle_ = makeLabel(QString(), "sectionTitle");
     layout->addWidget(sceneTitle_);
+
+    QWidget* content = new QWidget;
+    QHBoxLayout* columns = new QHBoxLayout(content);
+    columns->setContentsMargins(0, 0, 0, 0);
+    columns->setSpacing(18);
+
+    QWidget* leftPanel = new QWidget;
+    QVBoxLayout* leftLayout = new QVBoxLayout(leftPanel);
+    leftLayout->setContentsMargins(0, 0, 0, 0);
+    leftLayout->setSpacing(10);
+    leftLayout->addWidget(makeLabel(QStringLiteral("ИЛЛЮСТРАЦИЯ"), "panelLabel"));
     sceneArt_ = makeLabel(QString(), "art");
     sceneArt_->setTextFormat(Qt::PlainText);
     sceneArt_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    sceneArt_->setMaximumHeight(190);
-    sceneArt_->setAlignment(Qt::AlignCenter);
-    layout->addWidget(sceneArt_);
+    sceneArt_->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
+    sceneArt_->setWordWrap(false);
+    QScrollArea* artScroll = new QScrollArea;
+    artScroll->setWidgetResizable(true);
+    artScroll->setFrameShape(QFrame::NoFrame);
+    artScroll->setMinimumWidth(280);
+    artScroll->setWidget(sceneArt_);
+    leftLayout->addWidget(artScroll, 1);
+    leftLayout->addWidget(makeLabel(QStringLiteral("СОСТОЯНИЕ"), "panelLabel"));
     sceneText_ = makeLabel(QString(), "story");
-    layout->addWidget(sceneText_);
     inventoryLabel_ = makeLabel(QString(), "inventory");
-    layout->addWidget(inventoryLabel_);
+    inventoryLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    leftLayout->addWidget(inventoryLabel_);
+
+    QWidget* rightPanel = new QWidget;
+    QVBoxLayout* rightLayout = new QVBoxLayout(rightPanel);
+    rightLayout->setContentsMargins(0, 0, 0, 0);
+    rightLayout->setSpacing(10);
+    rightLayout->addWidget(makeLabel(QStringLiteral("ИСТОРИЯ"), "panelLabel"));
+    QScrollArea* storyScroll = new QScrollArea;
+    storyScroll->setWidgetResizable(true);
+    storyScroll->setFrameShape(QFrame::NoFrame);
+    storyScroll->setWidget(sceneText_);
+    rightLayout->addWidget(storyScroll, 3);
+    rightLayout->addWidget(makeLabel(QStringLiteral("ТВОЙ ВЫБОР"), "panelLabel"));
 
     QScrollArea* choicesScroll = new QScrollArea;
     choicesScroll->setWidgetResizable(true);
@@ -244,7 +286,11 @@ QWidget* MainWindow::createGameScreen() {
     actionLayout_->setContentsMargins(0, 0, 0, 0);
     actionLayout_->setSpacing(8);
     choicesScroll->setWidget(choices);
-    layout->addWidget(choicesScroll, 1);
+    rightLayout->addWidget(choicesScroll, 2);
+
+    columns->addWidget(leftPanel, 4);
+    columns->addWidget(rightPanel, 6);
+    layout->addWidget(content, 1);
 
     connect(backButton, &QPushButton::clicked, this, [this]() { returnToMenu(); });
     return page;
@@ -275,21 +321,18 @@ QWidget* MainWindow::createCastleScreen() {
     layout->addWidget(castleTitle_);
     layout->addWidget(castleText_, 1);
     layout->addWidget(castleStatus_);
-    callOrcsButton_ = makeButton(QStringLiteral("Позвонить оркам"));
+    QWidget* actions = new QWidget;
+    castleActionLayout_ = new QGridLayout(actions);
+    castleActionLayout_->setContentsMargins(0, 0, 0, 0);
+    castleActionLayout_->setHorizontalSpacing(10);
+    castleActionLayout_->setVerticalSpacing(8);
+    layout->addWidget(actions);
     QPushButton* finishButton = makeButton(QStringLiteral("Закончить осмотр →"), "primary");
     QHBoxLayout* controls = new QHBoxLayout;
-    controls->addWidget(callOrcsButton_);
     controls->addStretch();
     controls->addWidget(finishButton);
     layout->addLayout(controls);
 
-    connect(callOrcsButton_, &QPushButton::clicked, this, [this]() {
-        world_.setOrcsGuarding(true);
-        callOrcsButton_->setEnabled(false);
-        castleStatus_->setText(QStringLiteral(
-            "Орки вызваны и держат ворота. Теперь можно вернуться к истории."));
-        updateInventory();
-    });
     connect(finishButton, &QPushButton::clicked, this, [this]() { returnFromCastle(); });
     connect(backButton, &QPushButton::clicked, this, [this]() { returnFromCastle(); });
     showCastleRoom("basement");
@@ -390,6 +433,11 @@ void MainWindow::advanceToScene(const std::string& sceneId) {
 
 void MainWindow::renderScene(const Scene& scene) {
     sceneTitle_->setText(scene.title.empty() ? fromUtf8(scene.id) : fromUtf8(scene.title));
+    if (role_) {
+        sceneContextLabel_->setText(QStringLiteral("%1  ·  %2")
+                                        .arg(fromUtf8(role_->getName()),
+                                             fromUtf8(role_->getGoal())));
+    }
     sceneArt_->setText(fromUtf8(book_.loadAscii(scene.ascii)));
     sceneArt_->setVisible(!scene.ascii.empty());
     sceneText_->setText(fromUtf8(scene.text));
@@ -459,15 +507,15 @@ void MainWindow::finishEnding(const std::string& endingId) {
 
 void MainWindow::enterCastleExplore(const std::string& nextSceneId) {
     returnSceneId_ = nextSceneId;
+    showCastleRoom("basement");
     castleStatus_->setText(world_.orcsGuarding()
                                ? QStringLiteral("Орки уже вызваны.")
                                : QStringLiteral("Выберите комнату для осмотра."));
-    showCastleRoom("basement");
     screens_->setCurrentWidget(castleScreen_);
 }
 
 void MainWindow::showCastleRoom(const std::string& roomId) {
-    callOrcsButton_->setEnabled(roomId == "office" && !world_.orcsGuarding());
+    castleStatus_->setText(QStringLiteral("Выбери предмет, чтобы осмотреть его."));
     const Scene* room = book_.find(roomId);
     if (room) {
         castleTitle_->setText(room->title.empty() ? fromUtf8(roomId) : fromUtf8(room->title));
@@ -475,6 +523,126 @@ void MainWindow::showCastleRoom(const std::string& roomId) {
     } else {
         castleTitle_->setText(fromUtf8(roomId));
         castleText_->setText(QStringLiteral("Здесь пока нет описания."));
+    }
+
+    clearCastleActions();
+    std::vector<std::pair<QString, std::string> > objects;
+    if (roomId == "office") {
+        objects.push_back(std::make_pair(QStringLiteral("Осмотреть телефон"), "phone"));
+        objects.push_back(std::make_pair(QStringLiteral("Осмотреть стол"), "table"));
+        objects.push_back(std::make_pair(QStringLiteral("Осмотреть книги"), "books"));
+        objects.push_back(std::make_pair(QStringLiteral("Осмотреть окно"), "window"));
+    } else if (roomId == "basement") {
+        objects.push_back(std::make_pair(QStringLiteral("Осмотреть бочки"), "barrels"));
+        objects.push_back(std::make_pair(QStringLiteral("Осмотреть своды"), "walls"));
+    } else if (roomId == "alchemy") {
+        objects.push_back(std::make_pair(QStringLiteral("Осмотреть котлы"), "cauldrons"));
+        objects.push_back(std::make_pair(QStringLiteral("Осмотреть склянки"), "vials"));
+    } else if (roomId == "library") {
+        objects.push_back(std::make_pair(QStringLiteral("Осмотреть стеллажи"), "shelves"));
+        objects.push_back(std::make_pair(QStringLiteral("Осмотреть книги"), "library_books"));
+    }
+
+    for (std::size_t i = 0; i < objects.size(); ++i) {
+        QPushButton* objectButton = makeButton(objects[i].first);
+        castleActionLayout_->addWidget(objectButton, static_cast<int>(i / 2),
+                                       static_cast<int>(i % 2));
+        const std::string objectId = objects[i].second;
+        connect(objectButton, &QPushButton::clicked, this, [this, objectId]() {
+            inspectCastleObject(objectId);
+        });
+    }
+    if (roomId == "office" && world_.orcsGuarding()) {
+        castleStatus_->setText(QStringLiteral("Орки уже вызваны и держат ворота."));
+    }
+}
+
+void MainWindow::inspectCastleObject(const std::string& objectId) {
+    if (objectId == "phone") {
+        castleText_->setText(QStringLiteral(
+            "На тумбе лежит новый телефон. На клочке бумаги рядом записан номер орочьего отряда."));
+        if (world_.orcsGuarding()) {
+            castleStatus_->setText(QStringLiteral("Ты уже позвонил оркам."));
+            showAfterCallChoices();
+            return;
+        }
+
+        castleStatus_->setText(QStringLiteral("Позвонить по записанному номеру?"));
+        clearCastleActions();
+        QPushButton* callButton = makeButton(QStringLiteral("Позвонить оркам"), "primary");
+        QPushButton* leaveButton = makeButton(QStringLiteral("Не звонить"));
+        castleActionLayout_->addWidget(callButton, 0, 0);
+        castleActionLayout_->addWidget(leaveButton, 0, 1);
+        connect(callButton, &QPushButton::clicked, this, [this]() {
+            world_.setOrcsGuarding(true);
+            updateInventory();
+            castleText_->setText(QStringLiteral(
+                "Гудки. ГРОМ отвечает: «Босс, на связи. Ворота держим». "
+                "На заднем плане слышен голос ГРЫМА: «Орки уже внутри периметра»."));
+            castleStatus_->setText(QStringLiteral("Ты кладёшь трубку. Защита замка готова."));
+            showAfterCallChoices();
+        });
+        connect(leaveButton, &QPushButton::clicked, this, [this]() {
+            showCastleRoom("office");
+            castleStatus_->setText(QStringLiteral(
+                "Ты откладываешь телефон. Решение ещё можно изменить."));
+        });
+        return;
+    }
+
+    if (objectId == "table") {
+        castleStatus_->setText(QStringLiteral(
+            "Стол завален свитками, чертежами и недопитым чаем. Рядом лежат карты замка."));
+    } else if (objectId == "books") {
+        castleStatus_->setText(QStringLiteral(
+            "Книги по боевой магии раскрыты на страницах об осаде."));
+    } else if (objectId == "window") {
+        castleStatus_->setText(QStringLiteral(
+            "Внизу двора мерцают факелы. У ворот кто-то уже ходит."));
+    } else if (objectId == "barrels") {
+        castleStatus_->setText(QStringLiteral("Бочки пусты, на одной виден старый герб."));
+    } else if (objectId == "walls") {
+        castleStatus_->setText(QStringLiteral("По каменным стенам стекает вода."));
+    } else if (objectId == "cauldrons") {
+        castleStatus_->setText(QStringLiteral("В котлах остывает густое зелье."));
+    } else if (objectId == "vials") {
+        castleStatus_->setText(QStringLiteral("В склянках мерцают странные травы."));
+    } else if (objectId == "shelves") {
+        castleStatus_->setText(QStringLiteral("Стеллажи уходят под самый потолок."));
+    } else if (objectId == "library_books") {
+        castleStatus_->setText(QStringLiteral("На корешках видны пометки о старых осадах."));
+    }
+}
+
+void MainWindow::showAfterCallChoices() {
+    clearCastleActions();
+    QPushButton* descendButton = makeButton(QStringLiteral("Спуститься посмотреть"));
+    QPushButton* stayButton = makeButton(QStringLiteral("Остаться в кабинете"));
+    castleActionLayout_->addWidget(descendButton, 0, 0);
+    castleActionLayout_->addWidget(stayButton, 0, 1);
+    connect(descendButton, &QPushButton::clicked, this, [this]() {
+        castleText_->setText(QStringLiteral(
+            "Ты спускаешься к воротам. Гром вскидывает руку: «Босс, мы на месте!» "
+            "Копья воткнуты в землю, проход охраняется."));
+        castleStatus_->setText(QStringLiteral("Ты киваешь и возвращаешься наверх."));
+        clearCastleActions();
+        QPushButton* officeButton = makeButton(QStringLiteral("Вернуться в кабинет"));
+        castleActionLayout_->addWidget(officeButton, 0, 0);
+        connect(officeButton, &QPushButton::clicked, this, [this]() {
+            showCastleRoom("office");
+            castleStatus_->setText(QStringLiteral("Орки расставлены. Защита замка готова."));
+        });
+    });
+    connect(stayButton, &QPushButton::clicked, this, [this]() {
+        showCastleRoom("office");
+        castleStatus_->setText(QStringLiteral("Ты остаёшься в кабинете. Внизу — орки."));
+    });
+}
+
+void MainWindow::clearCastleActions() {
+    while (QLayoutItem* item = castleActionLayout_->takeAt(0)) {
+        delete item->widget();
+        delete item;
     }
 }
 
