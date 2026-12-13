@@ -1,100 +1,154 @@
-# Итерация 4 — Колдун с телефоном. Замок, орки, телефон.
+# Итерация 4 — осмотр замка и звонок оркам
 
 [scene:office2]
-type=narration
+type=choice
 title=Кабинет колдуна
 location=wizard_study
 ascii=study
-text=Ты сидишь за столом. За окном — серое небо, в камине потрескивает огонь.
-text=В кармане холодеет телефон — новый, блестящий, ещё не успевший надоесть.
-actions=sit:Сидеть дальше:ending=paranoia
-actions=descend:Встать и спуститься:next=wizard_stairs_down
-actions=look:Осмотреть кабинет:next=office2_inspect
+text=Ты сидишь за столом. Посмотри в окно, чтобы понять, что происходит у замка.
+actions=look_window:Посмотреть в окно:next=window_view
 
-[scene:office2_inspect]
+[scene:window_view]
 type=narration
-title=Кабинет колдуна
+title=Окно
 location=wizard_study
-ascii=study
-text=На столе лежат телефон и бумаги. Снизу слышны гонцы у открытых ворот.
-actions=back:Вернуться к выбору:next=office2
-
-[scene:hall]
-type=narration
-title=Зал
-location=wizard_hall
 ascii=castle
-text=Видишь гонцов короля, скачущих в деревню. Их копыта бьют по камню,
-text=воздух дрожит от топота. Замок будто затаил дыхание.
-actions=ignore:Не обратить внимания:ending=too_confident
-actions=beware:Предостеречься:next=castle_explore
-actions=exit:Выйти через открытую дверь:next=courtyard
-actions=upstairs:Подняться в кабинет:next=wizard_stairs_up
+text=Ты видишь гонцов короля. Они скачут по дороге в сторону деревни.
+actions=next:Далее:next=office_actions
+
+[scene:office_actions]
+type=choice
+title=Кабинет колдуна
+location=wizard_study
+ascii=study
+text=Гонцы уехали. Осмотрись, спустись в комнаты или закончи приготовления.
+actions=look_around:Осмотреться:next=office_objects
+actions=descend:Спуститься вниз:next=wizard_stairs_down
+actions=sit:Сесть за стол и закончить:next=finish_preparation
+
+[scene:office_objects]
+type=choice
+title=Кабинет колдуна
+location=wizard_study
+ascii=study
+text=В кабинете висят картина, лежит книга звонков и стоит магофон.
+actions=picture:Посмотреть на картину:next=portrait
+actions=phone_book:Посмотреть книгу звонков:next=phone_book
+actions=magophone:Взять магофон:next=magophone
+actions=back:Вернуться к выбору:next=office_actions
+
+[scene:portrait]
+type=narration
+title=Картина
+location=wizard_study
+ascii=study
+text=На картине молодой колдун стоит рядом со своим отцом у ворот замка.
+actions=next:Далее:next=office_actions
+
+[scene:phone_book]
+type=narration
+title=Книга звонков
+location=wizard_study
+ascii=study
+text=Пиццерия — 1111
+text=Гром — 2222
+text=Грым — 2223
+text=Король — номера нет
+actions=next:Далее:next=office_actions
+
+[scene:magophone]
+type=choice
+title=Магофон
+location=wizard_study
+ascii=study
+text=Введи номер из книги звонков.
+actions=dial_number:Ввести номер:next=office_actions
+actions=back:Убрать магофон:next=office_actions
+
+[scene:phone_no_answer]
+type=narration
+title=Магофон
+location=wizard_study
+ascii=study
+text=Долгие гудки. На другом конце никто не отвечает.
+actions=next:Далее:next=office_actions
+
+[scene:orc_call_1]
+type=narration
+title=Разговор по магофону
+location=wizard_study
+ascii=study
+text=В трубке раздаётся голос Грома: «Босс, наконец-то! Мы на связи».
+actions=next:Далее:next=orc_call_2
+
+[scene:orc_call_2]
+type=narration
+title=Разговор по магофону
+location=wizard_study
+ascii=study
+text=Грым перебивает брата: «Скажи только слово — и мы будем у ворот».
+actions=call_orcs:Далее:next=orc_call_3
+
+[scene:orc_call_3]
+type=narration
+title=Разговор по магофону
+location=wizard_study
+ascii=study
+text=«Держите ворота», — говоришь ты. Орки обещают прибыть вовремя.
+actions=next:Завершить разговор:next=office_actions
 
 [scene:wizard_stairs_down]
 type=narration
 title=Лестница
 location=wizard_stairs
 ascii=stairs
-text=Ты спускаешься из кабинета в нижний зал, откуда видны гонцы.
-actions=next:Выйти в зал:next=hall
+text=Ты спускаешься в коридор нижнего этажа.
+actions=next:Выйти в коридор:next=hall
 
-[scene:wizard_stairs_up]
-type=narration
-title=Лестница
-location=wizard_stairs
-ascii=stairs
-text=Ты возвращаешься по лестнице в кабинет.
-actions=next:Вернуться наверх:next=office2
-
-[scene:courtyard]
-type=narration
-title=Открытый выход
-location=wizard_exit
-ascii=castle
-text=Дверь ведёт во двор. Гонцы уже скачут к деревне.
-actions=back:Вернуться в зал:next=hall
-
-[scene:castle_explore]
+[scene:hall]
 type=choice
-title=Замок
+title=Коридор
 location=wizard_hall
-ascii=castle
-text=Ты решаешь осмотреть замок: подвал, алхимическую, библиотеку и кабинет.
-text=Вдруг в кармане снова холодеет телефон.
-actions=explore_castle:Осмотреть замок:next=check_orcs
-
-[scene:check_orcs]
-type=gate_orcs
-win_ending=orc_bodyguards
-fail_ending=no_preparation
-
-# Комнаты для CastleExplore (не достижимы через actions — только осмотр).
+ascii=corridor
+text=Выбери комнату для осмотра или поднимись обратно в кабинет.
+actions=basement:Зайти в подвал:next=basement
+actions=alchemy:Зайти в алхимическую:next=alchemy
+actions=library:Зайти в библиотеку:next=library
+actions=upstairs:Подняться в кабинет:next=wizard_stairs_up
 
 [scene:basement]
 type=room
 title=Подвал
 location=wizard_basement
 ascii=corridor
-text=Сырые своды, бочки, паутина. Из темноты доносится капель.
+text=Сырые каменные стены, бочки и редкие капли воды.
+actions=back:Вернуться в коридор:next=hall
 
 [scene:alchemy]
 type=room
 title=Алхимическая
 location=wizard_alchemy
 ascii=forge
-text=Котлы, склянки и странные травы. Запах серы и старого дыма.
+text=Котлы и пустые склянки покрыты тонким слоем пыли.
+actions=back:Вернуться в коридор:next=hall
 
 [scene:library]
 type=room
 title=Библиотека
 location=wizard_library
 ascii=study
-text=Стеллажи до потолка. Тишина нарушается только шорохом страниц.
+text=На полках стоят книги по магии и истории замка.
+actions=back:Вернуться в коридор:next=hall
 
-[scene:office]
-type=room
-title=Кабинет (2 этаж)
-location=wizard_office
-ascii=wizard
-text=Твой кабинет. Стол, книги, окно — и телефон на тумбе. Он ждёт.
+[scene:wizard_stairs_up]
+type=narration
+title=Лестница
+location=wizard_stairs
+ascii=stairs
+text=Ты поднимаешься обратно в кабинет.
+actions=next:Вернуться к выбору:next=office_actions
+
+[scene:finish_preparation]
+type=gate_orcs
+win_ending=orc_bodyguards
+fail_ending=no_preparation

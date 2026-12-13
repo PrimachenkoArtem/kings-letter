@@ -83,6 +83,7 @@ if(BUILD_TESTING)
     add_executable(role_mechanics_test
         tests/RoleMechanicsTest.cpp
         src/Hero.cpp
+        src/Villain.cpp
         src/World.cpp
     )
     target_include_directories(role_mechanics_test PRIVATE ${CMAKE_SOURCE_DIR}/src)

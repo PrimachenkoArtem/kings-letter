@@ -15,7 +15,7 @@ struct SceneAction {
 
 struct Scene {
     std::string id;
-    std::string type;      // narration | choice | ending_gate | gate_armor | gate_sword
+    std::string type;      // narration | choice | room | conditional gates
     std::string title;
     std::string location;
     std::string ascii;     // имя файла в game_data/ascii/

@@ -13,10 +13,9 @@ World::World()
     , hasPotion_(false)
     , hasKey_(false)
     , orcsGuarding_(false)
-    , trapsActivated_(false)
     , strength_(3)
     , battleMistakes_(0)
-    , libraryBooksRead_(0)
+    , libraryBooksMask_(0)
     , readBasementBook_(false)
     , closedWindow_(false)
     , battlePath_(true)
@@ -34,7 +33,7 @@ void World::resetForNewAttempt() {
 
 void World::resetPlaythrough() {
     currentEnding_.clear();
-    libraryBooksRead_ = 0;
+    libraryBooksMask_ = 0;
     readBasementBook_ = false;
     resetForNewAttempt();
 }
@@ -95,14 +94,6 @@ void World::setOrcsGuarding(bool value) {
     orcsGuarding_ = value;
 }
 
-bool World::trapsActivated() const {
-    return trapsActivated_;
-}
-
-void World::setTrapsActivated(bool value) {
-    trapsActivated_ = value;
-}
-
 int World::strength() const {
     return strength_;
 }
@@ -122,17 +113,27 @@ void World::recordBattleMistake() {
 }
 
 int World::libraryBooksRead() const {
-    return libraryBooksRead_;
+    int count = 0;
+    unsigned int mask = libraryBooksMask_;
+    while (mask != 0) {
+        count += static_cast<int>(mask & 1U);
+        mask >>= 1;
+    }
+    return count;
 }
 
-void World::incrementLibraryBooks() {
-    if (libraryBooksRead_ < 3) {
-        ++libraryBooksRead_;
+void World::markLibraryBookRead(int bookNumber) {
+    if (bookNumber >= 1 && bookNumber <= 3) {
+        libraryBooksMask_ |= 1U << (bookNumber - 1);
     }
 }
 
 bool World::readBasementBook() const {
     return readBasementBook_;
+}
+
+bool World::hasReadAllBooks() const {
+    return libraryBooksRead() == 3 && readBasementBook_;
 }
 
 void World::setReadBasementBook(bool value) {
@@ -297,8 +298,6 @@ bool World::load() {
             hasArmor_ = (value == "1");
         } else if (key == "orcs_guarding") {
             orcsGuarding_ = (value == "1");
-        } else if (key == "traps_activated") {
-            trapsActivated_ = (value == "1");
         } else if (key == "has_map") {
             hasMap_ = (value == "1");
         } else if (key == "has_potion") {
@@ -335,7 +334,6 @@ bool World::save() const {
     out << "has_coin_pouch=" << (hasCoinPouch_ ? 1 : 0) << "\n";
     out << "has_armor=" << (hasArmor_ ? 1 : 0) << "\n";
     out << "orcs_guarding=" << (orcsGuarding_ ? 1 : 0) << "\n";
-    out << "traps_activated=" << (trapsActivated_ ? 1 : 0) << "\n";
     out << "has_map=" << (hasMap_ ? 1 : 0) << "\n";
     out << "has_potion=" << (hasPotion_ ? 1 : 0) << "\n";
     out << "has_key=" << (hasKey_ ? 1 : 0) << "\n";

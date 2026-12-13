@@ -4,37 +4,39 @@
 
 Villain::Villain(World& world, int iteration) : world_(world), iteration_(iteration) {}
 
+bool Villain::isOrcPhoneNumber(const std::string& number) {
+    return number == "2222" || number == "2223";
+}
+
 std::string Villain::getName() const {
     return "Колдун";
 }
 
 std::string Villain::getGoal() const {
     if (iteration_ >= 6) {
-        return "Встретить героя во всеоружии — или прочитать книги";
+        return "Подготовить замок и изучить древние книги";
     }
     if (iteration_ >= 4) {
-        return "Подготовиться к визиту рыцаря и удержать замок";
+        return "Позвать орков и подготовиться к приходу героя";
     }
-    return "Удержать золото и остановить героя";
+    return "Решить, дать герою отпор или поговорить";
 }
 
 void Villain::performAction(const std::string& actionId) {
     if (actionId == "resist") {
-        world_.setTrapsActivated(true);
         world_.setCurrentEnding("wizard_win");
         world_.markEndingCompleted("wizard_win");
-    } else if (actionId == "no_resist") {
+    } else if (actionId == "talk") {
         world_.setCurrentEnding("wizard_lose");
         world_.markEndingCompleted("wizard_lose");
-    } else if (actionId == "surrender") {
-        world_.setCurrentEnding("wizard_surrender");
-        world_.markEndingCompleted("wizard_surrender");
     } else if (actionId == "call_orcs") {
         world_.setOrcsGuarding(true);
-    } else if (actionId == "set_traps") {
-        world_.setTrapsActivated(true);
-    } else if (actionId == "book1" || actionId == "book2" || actionId == "book3") {
-        world_.incrementLibraryBooks();
+    } else if (actionId == "book1") {
+        world_.markLibraryBookRead(1);
+    } else if (actionId == "book2") {
+        world_.markLibraryBookRead(2);
+    } else if (actionId == "book3") {
+        world_.markLibraryBookRead(3);
     } else if (actionId == "read_book") {
         world_.setReadBasementBook(true);
     } else if (actionId == "close") {
@@ -49,7 +51,7 @@ bool Villain::checkWinCondition() const {
 
 bool Villain::checkLoseCondition() const {
     const std::string& e = world_.currentEnding();
-    return e == "wizard_lose" || e == "wizard_surrender"
+    return e == "wizard_lose"
         || e == "paranoia" || e == "too_confident" || e == "unprepared"
         || e == "no_preparation" || e == "ending_battle";
 }

@@ -87,99 +87,20 @@ actions=leave_forge:Уйти:next=field_paths
 
 [scene:castle_gate]
 type=choice
-title=Ворота замка
-location=gates
-ascii=gate_orcs
-text=У ворот дежурят орки. Осмотрись или попробуй пройти силой.
-actions=fight:Драться с орками:next=fight_orcs
-actions=look:Осмотреться:next=meet_frog
-
-[scene:fight_orcs]
-type=gate_equipment
-location=gates
-ok_next=orcs_defeated
-fail_ending=frog_defeat
-
-[scene:orcs_defeated]
-type=narration
-title=Победа над орками
-location=gates
-ascii=armor
-text=Ты справляешься с орками, но битва измотала тебя. Ты еле держишься
-text=на ногах, пот градом, руки дрожат.
-actions=next:Идти дальше:next=exhausted_path
-
-[scene:exhausted_path]
-type=narration
-title=Дорога к башне
-location=gates
-ascii=corridor
-text=Ты едва бредёшь по коридору. Факелы плывут перед глазами —
-text=но колдун уже на поле, ждать он не будет.
-actions=next:Идти дальше:next=castle
-
-[scene:meet_frog]
-type=narration
-title=Камень у стены
-location=frog
-ascii=meadow
-text=Ты осматриваешься и замечаешь Элеонору, принцессу-жабу, на камне.
-text=Она смотрит на тебя
-text=и молча указывает копытом на окно сбоку замка.
-actions=next:Идти к окну:next=window_entry
-
-[scene:window_entry]
-type=narration
-title=Окно
+title=Вход в замок
 location=gates
 ascii=castle
-text=Ты залезаешь через окно в библиотеку. Вырубаешь охранников
-text=со спины и поднимаешься наверх к колдуну.
-actions=next:Войти в замок:next=castle
-
-[scene:castle]
-type=choice
-title=Замок
-location=castle
-ascii=castle
-text=Коридоры пусты: охранники лежат без чувств. Боковые комнаты закрыты.
-text=Можно осмотреть замок и подняться к кабинету колдуна.
-actions=look:Осмотреться:next=castle_inspect
-actions=stairs:Подняться по лестнице:next=corridor
-
-[scene:castle_inspect]
-type=narration
-title=Замок
-location=castle
-ascii=castle
-text=В коридоре нет охраны. Впереди лестница на второй этаж.
-actions=stairs:Подняться по лестнице:next=corridor
-
-[scene:corridor]
-type=narration
-title=Коридор
-location=castle
-ascii=corridor
-text=Длинный коридор с факелами. Где-то внизу — грохот битвы: герой
-text=уже сражается с орками у ворот.
-actions=next:Идти дальше:next=stairs
-
-[scene:stairs]
-type=narration
-title=Лестница
-location=stairs
-ascii=stairs
-text=Винтовая лестница наверх. Дверь кабинета приоткрыта —
-text=колдун не ждал гостей.
-actions=next:Идти дальше:next=wizard_room_fresh
+text=У ворот тихо. Ты входишь в замок — прямо у входа тебя уже ждёт колдун.
+text=Он поднимает посох, и битва начинается.
+actions=enter:Войти в замок:next=wizard_room_fresh
 
 [scene:wizard_room_fresh]
 type=choice
-title=Комната колдуна
+title=Колдун у входа
 location=wizard
 ascii=wizard
-text=Колдун готовится к решающему бою. Герой должен атаковать.
-actions=attack:Атаковать:next=wizard_attack
+text=Колдун не даёт пройти дальше. Перед тобой решающий бой.
+actions=attack:Начать бой:next=wizard_attack
 
 [scene:wizard_attack]
 type=gate_armor
@@ -189,11 +110,11 @@ ok_next=battle_field
 
 [scene:battle_field]
 type=narration
-title=Поле битвы
+title=Решающий бой
 location=wizard
 ascii=wizard
-text=Колдун выходит навстречу. Битва начинается: он кружит посохом,
-text=и воздух наполняется треском разрядов.
+text=Ты бросаешься в бой. Колдун кружит посохом, и воздух наполняется
+text=треском разрядов.
 actions=next:Начать бой:next=battle_round1
 
 [scene:battle_round1]

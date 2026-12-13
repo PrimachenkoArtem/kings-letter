@@ -1,4 +1,4 @@
-# Итерация 3 — герой с кузницей. Ловушки зависят от решения колдуна.
+# Итерация 3 — герой с кузницей
 
 [scene:village]
 type=choice
@@ -28,7 +28,7 @@ title=Поле
 location=field
 ascii=meadow
 text=Впереди видны ворота замка. Осмотрись: в этой главе за полем скрыта
-text=тропа к старой кузнице. Колдун мог подготовить ловушки.
+text=тропа к старой кузнице.
 actions=look:Осмотреться:next=field_paths
 actions=to_gate:Идти к воротам:next=castle_gate3
 
@@ -104,7 +104,7 @@ type=narration
 title=У ворот замка
 location=gates
 ascii=castle
-text=На земле видны следы телег. Ловушек у входа нет.
+text=На земле видны следы телег и свежие следы копыт.
 actions=enter:Войти в замок:next=castle3
 
 [scene:castle3]
@@ -112,7 +112,7 @@ type=choice
 title=Замок
 location=castle
 ascii=castle
-text=Внутри нет ловушек. Коридор ведёт прямо к лестнице; боковые комнаты закрыты.
+text=Коридор ведёт прямо к лестнице; боковые комнаты закрыты.
 actions=look:Осмотреться в замке:next=castle_inspect3
 actions=stairs:Идти к лестнице:next=corridor3
 
