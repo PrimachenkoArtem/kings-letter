@@ -24,11 +24,23 @@ public:
     bool hasArmor() const;
     void setHasArmor(bool value);
 
+    bool hasMap() const;
+    void setHasMap(bool value);
+    bool hasPotion() const;
+    void setHasPotion(bool value);
+    bool hasKey() const;
+    void setHasKey(bool value);
+
     bool orcsGuarding() const;
     void setOrcsGuarding(bool value);
 
     bool trapsActivated() const;
     void setTrapsActivated(bool value);
+
+    int strength() const;
+    void loseStrength(int amount);
+    int battleMistakes() const;
+    void recordBattleMistake();
 
     // Итерация 6 (Колдун): книги в библиотеке и подвале, закрытое окно.
     int libraryBooksRead() const;
@@ -63,8 +75,13 @@ private:
     bool hasSword_;
     bool hasCoinPouch_;
     bool hasArmor_;
+    bool hasMap_;
+    bool hasPotion_;
+    bool hasKey_;
     bool orcsGuarding_;
     bool trapsActivated_;
+    int strength_;
+    int battleMistakes_;
     int libraryBooksRead_;
     bool readBasementBook_;
     bool closedWindow_;

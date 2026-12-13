@@ -101,9 +101,11 @@ void MenuTree::rebuild() {
     const char* hero5Endings[][2] = {
         {"window_victory", "Победа через окно"},
         {"exhausted", "Изнеможение"},
-        {"frog_defeat", "Орки у ворот"}
+        {"frog_defeat", "Орки у ворот"},
+        {"burned5", "Сожжён"},
+        {"slain_melee5", "Убит в рукопашной"}
     };
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 5; ++i) {
         Node n;
         n.isIteration = false;
         n.iteration = 5;
@@ -139,11 +141,12 @@ void MenuTree::rebuild() {
 
     const char* hero7Endings[][2] = {
         {"ending_victory", "Победа в бою"},
+        {"ending_mordred_killed", "Мордред убит"},
         {"ending_friendship", "Дружба"},
         {"ending_dungeon", "Подвал"},
         {"ending_defeat", "Поражение в бою"}
     };
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 5; ++i) {
         Node n;
         n.isIteration = false;
         n.iteration = 7;

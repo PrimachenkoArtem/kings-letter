@@ -21,7 +21,6 @@ std::string Villain::getGoal() const {
 void Villain::performAction(const std::string& actionId) {
     if (actionId == "resist") {
         world_.setTrapsActivated(true);
-        world_.setOrcsGuarding(true);
         world_.setCurrentEnding("wizard_win");
         world_.markEndingCompleted("wizard_win");
     } else if (actionId == "no_resist") {
@@ -32,6 +31,8 @@ void Villain::performAction(const std::string& actionId) {
         world_.markEndingCompleted("wizard_surrender");
     } else if (actionId == "call_orcs") {
         world_.setOrcsGuarding(true);
+    } else if (actionId == "set_traps") {
+        world_.setTrapsActivated(true);
     } else if (actionId == "book1" || actionId == "book2" || actionId == "book3") {
         world_.incrementLibraryBooks();
     } else if (actionId == "read_book") {

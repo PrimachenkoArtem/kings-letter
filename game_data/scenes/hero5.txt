@@ -3,6 +3,7 @@
 [scene:village]
 type=choice
 title=Село
+location=home
 ascii=village
 text=Гонцы привезли новое письмо короля: колдун всё ещё держит казну.
 text=Но теперь у его ворот — орки. Соберись перед дорогой: меч, мелочь.
@@ -12,6 +13,7 @@ actions=gather:Осмотреться:next=gathering_menu
 [scene:gathering_menu]
 type=choice
 title=Двор
+location=home
 ascii=village
 text=У сарая — отцовский меч. У колодца — мешок с мелочью (ровно 50 монет).
 text=Можно взять и то, и другое, а можно уйти с пустыми руками.
@@ -21,16 +23,27 @@ actions=leave_gather:Уйти:next=meadow
 
 [scene:meadow]
 type=choice
-title=Тропа
+title=Поле
+location=field
 ascii=meadow
-text=Ты идёшь по тропинке к замку. Трава шепчется, птицы смолкают.
-text=Впереди развилка: прямо — зубцы замка, влево — дымит старая кузница.
-actions=to_castle:Идти в замок:next=castle_gate
-actions=to_forge:Идти в кузницу:next=forge1
+text=Ты выходишь на поле у замка. Осмотрись: в этой главе здесь можно найти
+text=тропу к кузнице.
+actions=look:Осмотреться:next=field_paths
+actions=to_gate:Идти к воротам:next=castle_gate
+
+[scene:field_paths]
+type=choice
+title=Поле
+location=field
+ascii=meadow
+text=За деревьями виден дым старой кузницы. Основная дорога ведёт к воротам.
+actions=to_forge:Пойти к кузнице:next=forge1
+actions=to_gate:Продолжить к воротам:next=castle_gate
 
 [scene:forge1]
 type=narration
 title=Кузница
+location=forge
 ascii=forge
 text=Ты входишь. Кузнец точит меч о точильный круг, искры сыплются на пол.
 text=Он не поднимает головы: «Чего тебе, путник?»
@@ -39,6 +52,7 @@ actions=next:Далее:next=forge2
 [scene:forge2]
 type=narration
 title=Кузница
+location=forge
 ascii=forge
 text=«Мне нужна броня для битвы с орками и колдуном.» Кузнец наконец смотрит
 text=на тебя и кивает: «Сделаю. Подожди у горна.»
@@ -47,6 +61,7 @@ actions=next:Далее:next=forge3
 [scene:forge3]
 type=narration
 title=Кузница
+location=forge
 ascii=forge
 text=Молот стучит. Пар. Запах железа. «Готово. С тебя 50 монет.»
 actions=next:Далее:next=forge_check
@@ -59,22 +74,25 @@ fail_next=forge_broke
 [scene:forge_pay]
 type=choice
 title=Кузница — плата
+location=forge
 ascii=forge
 text=Мешок с мелочью как раз на 50 монет. Кузнец ждёт, постукивая клещами.
-actions=pay_armor:Заплатить 50 монет:next=meadow
-actions=leave_forge:Уйти:next=meadow
+actions=pay_armor:Заплатить 50 монет:next=field_paths
+actions=leave_forge:Уйти:next=field_paths
 
 [scene:forge_broke]
 type=choice
 title=Кузница — пустые карманы
+location=forge
 ascii=forge
 text=Ты шаришь по карманам... пусто. Кузнец усмехается:
 text=«Нет денег — нет брони.»
-actions=leave_forge:Уйти:next=meadow
+actions=leave_forge:Уйти:next=field_paths
 
 [scene:castle_gate]
-type=narration
+type=choice
 title=Ворота замка
+location=gates
 ascii=gate_orcs
 text=Ты подходишь к замку и видишь двух огромных орков у ворот.
 text=Они преграждают путь: копья воткнуты в землю, щиты подняты.
@@ -83,12 +101,14 @@ actions=look:Осмотреться:next=meet_frog
 
 [scene:fight_orcs]
 type=gate_equipment
+location=gates
 ok_next=orcs_defeated
 fail_ending=frog_defeat
 
 [scene:orcs_defeated]
 type=narration
 title=Победа над орками
+location=gates
 ascii=armor
 text=Ты справляешься с орками, но битва измотала тебя. Ты еле держишься
 text=на ногах, пот градом, руки дрожат.
@@ -97,6 +117,7 @@ actions=next:Идти дальше:next=exhausted_path
 [scene:exhausted_path]
 type=narration
 title=Дорога к башне
+location=gates
 ascii=corridor
 text=Ты едва бредёшь по коридору. Факелы плывут перед глазами,
 text=каждый шаг даётся с трудом.
@@ -105,6 +126,7 @@ actions=next:Идти дальше:next=tired_castle
 [scene:tired_castle]
 type=narration
 title=Замок
+location=castle
 ascii=castle
 text=Ты поднимаешься по винтовой лестнице. Силы покидают тебя
 text=с каждым пролётом.
@@ -113,6 +135,7 @@ actions=next:Идти дальше:next=tired_corridor
 [scene:tired_corridor]
 type=narration
 title=Коридор
+location=castle
 ascii=corridor
 text=Длинный коридор. Стены давят, воздух густой.
 actions=next:Идти дальше:next=tired_stairs
@@ -120,31 +143,35 @@ actions=next:Идти дальше:next=tired_stairs
 [scene:tired_stairs]
 type=narration
 title=Лестница
+location=stairs
 ascii=stairs
 text=Последний пролёт. Наверху — кабинет колдуна. Ты почти падаешь.
 actions=next:Идти дальше:next=wizard_room_tired
 
 [scene:wizard_room_tired]
-type=narration
+type=choice
 title=Кабинет колдуна
+location=wizard
 ascii=wizard
 text=Ты добираешься до колдуна, но у тебя не осталось сил драться.
-text=Колдун лениво потягивается: «Усталый гость — хороший гость».
-actions=next:Сдаться:ending=exhausted
+text=Колдун лениво потягивается: «Усталый гость — хороший гость». Ты всё равно атакуешь.
+actions=attack:Атаковать:ending=exhausted
 
 [scene:meet_frog]
 type=narration
 title=Камень у стены
+location=frog
 ascii=meadow
-text=Ты осматриваешься и замечаешь жабу, сидящую на камне.
-text=Она смотрит на тебя круглыми глазами и не мигает.
+text=Ты осматриваешься и замечаешь жабу на камне. Она представляется
+text=Элеонорой — принцессой, превращённой в жабу.
 actions=next:Поговорить с жабой:next=frog_dialog
 
 [scene:frog_dialog]
 type=narration
 title=Жаба
+location=frog
 ascii=meadow
-text=Ты рассказываешь жабе, что идёшь к колдуну. Жаба важно кивает:
+text=Ты рассказываешь Элеоноре, что идёшь к колдуну. Она важно кивает:
 text=«Я волшебная! Мой поцелуй сделает тебя большим и сильным!»
 actions=kiss:Поцеловать жабу:next=kiss_frog
 actions=refuse:Отказаться:next=refuse_frog
@@ -152,15 +179,17 @@ actions=refuse:Отказаться:next=refuse_frog
 [scene:kiss_frog]
 type=narration
 title=Поцелуй
+location=frog
 ascii=meadow
 text=Ты целуешь жабу. Неловкое молчание. Ты спрашиваешь:
-text=«Где же эффект?» Жаба смеётся: «Это был пранк! Но ладно,
+text=«Где же эффект?» Элеонора смеётся: «Это был пранк! Но ладно,
 text=в замок можно проникнуть через окно сбоку».
 actions=next:Идти к окну:next=window_entry
 
 [scene:refuse_frog]
 type=narration
 title=Отказ
+location=frog
 ascii=meadow
 text=Жаба говорит: «Ну ладно, как хочешь» — и упрыгивает в траву.
 text=Ты замечаешь, что сбоку замка есть открытое окно.
@@ -169,22 +198,34 @@ actions=next:Идти к окну:next=window_entry
 [scene:window_entry]
 type=narration
 title=Окно
+location=gates
 ascii=castle
 text=Ты залезаешь через окно в библиотеку. Вырубаешь охранников
 text=со спины и поднимаешься наверх к колдуну.
 actions=next:Войти в замок:next=castle
 
 [scene:castle]
-type=narration
-title=Внутри замка
+type=choice
+title=Замок
+location=castle
 ascii=castle
 text=Коридоры пусты — охранники лежат без чувств. Впереди лестница
-text=к кабинету на втором этаже.
-actions=next:Идти дальше:next=corridor
+text=к кабинету на втором этаже. Боковые комнаты закрыты.
+actions=look:Осмотреться:next=castle_inspect
+actions=stairs:Идти к лестнице:next=corridor
+
+[scene:castle_inspect]
+type=narration
+title=Замок
+location=castle
+ascii=castle
+text=В коридоре нет охраны. Впереди лестница к кабинету колдуна.
+actions=stairs:Подняться по лестнице:next=corridor
 
 [scene:corridor]
 type=narration
 title=Коридор
+location=castle
 ascii=corridor
 text=Длинный коридор с факелами. Где-то внизу скрипят половицы —
 text=орки всё ещё у ворот.
@@ -193,25 +234,37 @@ actions=next:Идти дальше:next=stairs
 [scene:stairs]
 type=narration
 title=Лестница
+location=stairs
 ascii=stairs
 text=Винтовая лестница наверх. Дверь кабинета приоткрыта —
 text=колдун не ждал гостей.
 actions=next:Идти дальше:next=wizard_room_fresh
 
 [scene:wizard_room_fresh]
+type=choice
+title=Кабинет колдуна
+location=wizard
+ascii=wizard
+text=Колдун готовится к бою. Герой должен атаковать.
+actions=attack:Атаковать:next=wizard_attack
+
+[scene:wizard_attack]
 type=gate_armor
-fail_ending=burned
+location=wizard
+fail_ending=burned5
 ok_next=reflection
 
 [scene:reflection]
-type=choice
+type=narration
 title=Отражение
+location=wizard
 ascii=armor
 text=Броня звенит и гасит заклинание. Колдун отшатывается: такого
-text=он не ждал. Остался один удар — если есть чем бить.
-actions=attack:Атаковать:next=attack_resolve
+text=он не ждал. Теперь исход решит оружие героя.
+actions=next:Продолжить атаку:next=attack_resolve
 
 [scene:attack_resolve]
 type=gate_sword
+location=wizard
 win_ending=window_victory
-fail_ending=slain_melee
+fail_ending=slain_melee5

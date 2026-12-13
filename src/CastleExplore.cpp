@@ -194,6 +194,7 @@ bool CastleExplore::lookCommand(const std::string& roomId, const std::string& cm
         }
         if (obj.find("стол") != std::string::npos) {
             status_ = "Стол завален свитками, чертежами и недопитым чаем. Пылились карты замка.";
+            world_.setHasMap(true);
         } else if (obj.find("книг") != std::string::npos) {
             status_ = "Книги по боевой магии — все с закладками на страницах про осаду.";
         } else if (obj.find("окн") != std::string::npos) {
@@ -207,8 +208,14 @@ bool CastleExplore::lookCommand(const std::string& roomId, const std::string& cm
     // Заготовки: осмотр комнат даёт только атмосферный текст.
     if (roomId == "basement") {
         status_ = "Сырые своды, бочки и пыль. Из темноты доносится капель.";
+        if (obj.find("боч") != std::string::npos) {
+            world_.setHasKey(true);
+        }
     } else if (roomId == "alchemy") {
         status_ = "Котлы, склянки и странные травы. Запах серы.";
+        if (obj.find("склян") != std::string::npos) {
+            world_.setHasPotion(true);
+        }
     } else if (roomId == "library") {
         status_ = "Стеллажи до потолка. Тишина нарушается только шорохом страниц.";
     } else {

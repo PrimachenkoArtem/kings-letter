@@ -9,8 +9,13 @@ World::World()
     : hasSword_(false)
     , hasCoinPouch_(false)
     , hasArmor_(false)
+    , hasMap_(false)
+    , hasPotion_(false)
+    , hasKey_(false)
     , orcsGuarding_(false)
     , trapsActivated_(false)
+    , strength_(3)
+    , battleMistakes_(0)
     , libraryBooksRead_(0)
     , readBasementBook_(false)
     , closedWindow_(false)
@@ -20,17 +25,17 @@ World::World()
     , unlockedIteration_(1) {}
 
 void World::resetForNewAttempt() {
+    hasSword_ = false;
     hasCoinPouch_ = false;
     hasArmor_ = false;
-    orcsGuarding_ = false;
+    strength_ = 3;
+    battleMistakes_ = 0;
 }
 
 void World::resetPlaythrough() {
-    hasSword_ = false;
     currentEnding_.clear();
     libraryBooksRead_ = 0;
     readBasementBook_ = false;
-    closedWindow_ = false;
     resetForNewAttempt();
 }
 
@@ -58,6 +63,30 @@ void World::setHasArmor(bool value) {
     hasArmor_ = value;
 }
 
+bool World::hasMap() const {
+    return hasMap_;
+}
+
+void World::setHasMap(bool value) {
+    hasMap_ = value;
+}
+
+bool World::hasPotion() const {
+    return hasPotion_;
+}
+
+void World::setHasPotion(bool value) {
+    hasPotion_ = value;
+}
+
+bool World::hasKey() const {
+    return hasKey_;
+}
+
+void World::setHasKey(bool value) {
+    hasKey_ = value;
+}
+
 bool World::orcsGuarding() const {
     return orcsGuarding_;
 }
@@ -72,6 +101,24 @@ bool World::trapsActivated() const {
 
 void World::setTrapsActivated(bool value) {
     trapsActivated_ = value;
+}
+
+int World::strength() const {
+    return strength_;
+}
+
+void World::loseStrength(int amount) {
+    if (amount > 0) {
+        strength_ = strength_ > amount ? strength_ - amount : 0;
+    }
+}
+
+int World::battleMistakes() const {
+    return battleMistakes_;
+}
+
+void World::recordBattleMistake() {
+    ++battleMistakes_;
 }
 
 int World::libraryBooksRead() const {
@@ -143,10 +190,10 @@ const std::vector<std::string>& World::completedEndings() const {
 }
 
 int World::nextIterationForEnding(const std::string& id) {
-    if (id == "no_chance" || id == "strangle") {
+    if (id == "no_chance") {
         return 2;
     }
-    if (id == "wizard_win") {
+    if (id == "iteration_2_complete" || id == "wizard_win") {
         return 3;
     }
     if (id == "honest_fight") {
@@ -252,6 +299,14 @@ bool World::load() {
             orcsGuarding_ = (value == "1");
         } else if (key == "traps_activated") {
             trapsActivated_ = (value == "1");
+        } else if (key == "has_map") {
+            hasMap_ = (value == "1");
+        } else if (key == "has_potion") {
+            hasPotion_ = (value == "1");
+        } else if (key == "has_key") {
+            hasKey_ = (value == "1");
+        } else if (key == "closed_window") {
+            closedWindow_ = (value == "1");
         } else if (key == "current_ending") {
             currentEnding_ = value;
         } else if (key == "completed") {
@@ -281,6 +336,10 @@ bool World::save() const {
     out << "has_armor=" << (hasArmor_ ? 1 : 0) << "\n";
     out << "orcs_guarding=" << (orcsGuarding_ ? 1 : 0) << "\n";
     out << "traps_activated=" << (trapsActivated_ ? 1 : 0) << "\n";
+    out << "has_map=" << (hasMap_ ? 1 : 0) << "\n";
+    out << "has_potion=" << (hasPotion_ ? 1 : 0) << "\n";
+    out << "has_key=" << (hasKey_ ? 1 : 0) << "\n";
+    out << "closed_window=" << (closedWindow_ ? 1 : 0) << "\n";
     out << "current_ending=" << currentEnding_ << "\n";
     out << "completed=" << joinList(completedEndings_) << "\n";
     out << "unlocked_iteration=" << unlockedIteration_ << "\n";

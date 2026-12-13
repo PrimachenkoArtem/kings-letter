@@ -3,25 +3,63 @@
 [scene:office2]
 type=narration
 title=Кабинет колдуна
+location=wizard_study
 ascii=study
 text=Ты сидишь за столом. За окном — серое небо, в камине потрескивает огонь.
 text=В кармане холодеет телефон — новый, блестящий, ещё не успевший надоесть.
 actions=sit:Сидеть дальше:ending=paranoia
-actions=descend:Встать и спуститься:next=hall
+actions=descend:Встать и спуститься:next=wizard_stairs_down
+actions=look:Осмотреть кабинет:next=office2_inspect
+
+[scene:office2_inspect]
+type=narration
+title=Кабинет колдуна
+location=wizard_study
+ascii=study
+text=На столе лежат телефон и бумаги. Снизу слышны гонцы у открытых ворот.
+actions=back:Вернуться к выбору:next=office2
 
 [scene:hall]
 type=narration
 title=Зал
-tascii=castle
+location=wizard_hall
+ascii=castle
 text=Видишь гонцов короля, скачущих в деревню. Их копыта бьют по камню,
 text=воздух дрожит от топота. Замок будто затаил дыхание.
 actions=ignore:Не обратить внимания:ending=too_confident
 actions=beware:Предостеречься:next=castle_explore
+actions=exit:Выйти через открытую дверь:next=courtyard
+actions=upstairs:Подняться в кабинет:next=wizard_stairs_up
+
+[scene:wizard_stairs_down]
+type=narration
+title=Лестница
+location=wizard_stairs
+ascii=stairs
+text=Ты спускаешься из кабинета в нижний зал, откуда видны гонцы.
+actions=next:Выйти в зал:next=hall
+
+[scene:wizard_stairs_up]
+type=narration
+title=Лестница
+location=wizard_stairs
+ascii=stairs
+text=Ты возвращаешься по лестнице в кабинет.
+actions=next:Вернуться наверх:next=office2
+
+[scene:courtyard]
+type=narration
+title=Открытый выход
+location=wizard_exit
+ascii=castle
+text=Дверь ведёт во двор. Гонцы уже скачут к деревне.
+actions=back:Вернуться в зал:next=hall
 
 [scene:castle_explore]
 type=choice
 title=Замок
-tascii=castle
+location=wizard_hall
+ascii=castle
 text=Ты решаешь осмотреть замок: подвал, алхимическую, библиотеку и кабинет.
 text=Вдруг в кармане снова холодеет телефон.
 actions=explore_castle:Осмотреть замок:next=check_orcs
@@ -36,23 +74,27 @@ fail_ending=no_preparation
 [scene:basement]
 type=room
 title=Подвал
+location=wizard_basement
 ascii=corridor
 text=Сырые своды, бочки, паутина. Из темноты доносится капель.
 
 [scene:alchemy]
 type=room
 title=Алхимическая
+location=wizard_alchemy
 ascii=forge
 text=Котлы, склянки и странные травы. Запах серы и старого дыма.
 
 [scene:library]
 type=room
 title=Библиотека
+location=wizard_library
 ascii=study
 text=Стеллажи до потолка. Тишина нарушается только шорохом страниц.
 
 [scene:office]
 type=room
 title=Кабинет (2 этаж)
+location=wizard_office
 ascii=wizard
 text=Твой кабинет. Стол, книги, окно — и телефон на тумбе. Он ждёт.
