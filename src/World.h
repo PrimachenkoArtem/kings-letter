@@ -1,4 +1,4 @@
-// Мир хранит флаги сюжета (меч, ловушки) и список открытых концовок.
+// Мир хранит флаги сюжета (меч, снаряжение) и список открытых концовок.
 // Файл сохранения: game_data/saves/progress.txt, строки вида ключ=значение.
 #ifndef KINGS_LETTER_WORLD_H
 #define KINGS_LETTER_WORLD_H
@@ -34,9 +34,6 @@ public:
     bool orcsGuarding() const;
     void setOrcsGuarding(bool value);
 
-    bool trapsActivated() const;
-    void setTrapsActivated(bool value);
-
     int strength() const;
     void loseStrength(int amount);
     int battleMistakes() const;
@@ -44,8 +41,9 @@ public:
 
     // Итерация 6 (Колдун): книги в библиотеке и подвале, закрытое окно.
     int libraryBooksRead() const;
-    void incrementLibraryBooks();
+    void markLibraryBookRead(int bookNumber);
     bool readBasementBook() const;
+    bool hasReadAllBooks() const;
     void setReadBasementBook(bool value);
     bool closedWindow() const;
     void setClosedWindow(bool value);
@@ -56,7 +54,7 @@ public:
     bool getBattlePath() const;
     void setBattlePath(bool value);
 
-    // Итог текущей партии: sleep / strangle / no_chance / wizard_win / wizard_lose / wizard_surrender
+    // Итог текущей партии: sleep / strangle / no_chance / wizard_win / wizard_lose
     std::string currentEnding() const;
     void setCurrentEnding(const std::string& id);
 
@@ -79,10 +77,9 @@ private:
     bool hasPotion_;
     bool hasKey_;
     bool orcsGuarding_;
-    bool trapsActivated_;
     int strength_;
     int battleMistakes_;
-    int libraryBooksRead_;
+    unsigned int libraryBooksMask_;
     bool readBasementBook_;
     bool closedWindow_;
     bool battlePath_;

@@ -8,6 +8,8 @@ class World;
 // Играбельная роль «Колдун»: итерации 2 и 4. Наследует тот же интерфейс, что и Герой.
 class Villain : public IPlayableRole {
 public:
+    static bool isOrcPhoneNumber(const std::string& number);
+
     explicit Villain(World& world, int iteration = 2);
 
     virtual std::string getName() const;

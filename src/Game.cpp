@@ -52,7 +52,7 @@ int Game::run() {
             continue;
         }
         if (selected == 0) {
-            playIteration(world_.unlockedIteration());
+            playIteration(1);
         } else if (selected == 1) {
             const std::string cmd = menuTree_.run(window_, input_, book_);
             if (cmd.find("play:") == 0) {
@@ -186,6 +186,10 @@ void Game::runStory(IPlayableRole& role) {
             sceneId = (world_.libraryBooksRead() >= 3) ? scene->ok_next : scene->fail_next;
             continue;
         }
+        if (scene->type == "gate_all_books") {
+            sceneId = world_.hasReadAllBooks() ? scene->ok_next : scene->fail_next;
+            continue;
+        }
         if (scene->type == "gate_equipment") {
             // Развилка по снаряжению: меч И броня -> ok_next, иначе -> fail_ending.
             if (world_.hasSword() && world_.hasArmor()) {
@@ -230,6 +234,16 @@ void Game::runStory(IPlayableRole& role) {
         }
 
         const SceneAction& act = scene->actions[static_cast<std::size_t>(selected)];
+
+        if (act.id == "dial_number") {
+            window_.setColor(ColorYellow);
+            window_.printAt(4, 22, "> Введи номер: ");
+            window_.flush();
+            const std::string number = input_.readLine();
+            sceneId = Villain::isOrcPhoneNumber(number)
+                ? "orc_call_1" : "phone_no_answer";
+            continue;
+        }
 
         // Особое действие итерации 4: осмотр замка с возможным звонком оркам.
         if (act.id == "explore_castle") {
@@ -299,7 +313,12 @@ void Game::paintScene(const Scene& scene, int selectedAction) {
     }
 
     window_.setColor(ColorWhite);
-    const std::vector<std::string> textLines = splitLines(scene.text);
+    std::vector<std::string> textLines = splitLines(scene.text);
+    if (scene.id == "library" && scene.type == "choice") {
+        std::ostringstream progress;
+        progress << "Изучено книг: " << world_.libraryBooksRead() << " из 3.";
+        textLines.push_back(progress.str());
+    }
     y = 12;
     for (std::size_t i = 0; i < textLines.size() && y < 18; ++i, ++y) {
         window_.printAt(4, y, textLines[i]);

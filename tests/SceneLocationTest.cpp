@@ -25,6 +25,15 @@ bool expectAction(const SceneBook& book, const char* sceneId, const char* action
     return false;
 }
 
+bool expectActionCount(const SceneBook& book, const char* sceneId, std::size_t count) {
+    const Scene* scene = book.find(sceneId);
+    if (!scene || scene->actions.size() != count) {
+        std::cerr << "Unexpected action count for " << sceneId << '\n';
+        return false;
+    }
+    return true;
+}
+
 bool expectLocation(const SceneBook& book, const char* sceneId, const char* locationId) {
     const Scene* scene = book.find(sceneId);
     if (scene && scene->location == locationId) {
@@ -145,10 +154,17 @@ int main() {
         || !expectAction(hero7Battle, "meadow", "look", "field_paths")
         || !expectAction(hero7Battle, "field_paths", "to_forge", "forge1")
         || !expectLocation(hero7Battle, "castle_gate", "gates")
-        || !expectAction(hero7Battle, "castle_gate", "look", "meet_frog")
-        || !expectLocation(hero7Battle, "meet_frog", "frog")
-        || !expectAction(hero7Battle, "castle", "look", "castle_inspect")
-        || !expectAction(hero7Battle, "wizard_room_fresh", "attack", "wizard_attack")) {
+        || !expectActionCount(hero7Battle, "castle_gate", 1)
+        || !expectAction(hero7Battle, "castle_gate", "enter", "wizard_room_fresh")
+        || !expectAction(hero7Battle, "wizard_room_fresh", "attack", "wizard_attack")
+        || !expectAction(hero7Battle, "battle_field", "next", "battle_round1")) {
+        return 1;
+    }
+    if (hero7Battle.find("fight_orcs") || hero7Battle.find("orcs_defeated")
+        || hero7Battle.find("meet_frog") || hero7Battle.find("window_entry")
+        || hero7Battle.find("castle") || hero7Battle.find("corridor")
+        || hero7Battle.find("stairs")) {
+        std::cerr << "Chapter 7A should lead directly from the gate to the wizard.\n";
         return 1;
     }
     if (!expectAction(hero7Battle, "battle_round1", "parry1", "battle_round2")
@@ -177,45 +193,90 @@ int main() {
     SceneBook wizard2;
     if (!wizard2.loadFromFile(sceneData + "villain.txt")
         || !expectLocation(wizard2, "study", "wizard_study")
-        || !expectAction(wizard2, "study", "descend", "wizard_stairs_down")
-        || !expectAction(wizard2, "wizard_stairs_down", "next", "hall")
-        || !expectLocation(wizard2, "hall", "wizard_hall")
-        || !expectAction(wizard2, "hall", "look", "messengers")
-        || !expectAction(wizard2, "messengers", "upstairs", "wizard_stairs_up")
-        || !expectAction(wizard2, "wizard_stairs_up", "next", "office_return")
-        || !expectAction(wizard2, "study", "set_traps", "intrusion")
-        || !expectAction(wizard2, "office_return", "back", "study")
-        || !expectAction(wizard2, "hall", "exit", "courtyard")
-        || !expectAction(wizard2, "hall", "rooms", "rooms")
-        || !expectLocation(wizard2, "basement", "wizard_basement")) {
+        || !expectEnding(wizard2, "study", "resist", "wizard_win")
+        || !expectEnding(wizard2, "study", "talk", "wizard_lose")
+        || !expectActionCount(wizard2, "study", 2)
+        || !expectLocation(wizard2, "study", "wizard_study")) {
+        return 1;
+    }
+    if (wizard2.find("intrusion") || wizard2.find("rooms")
+        || wizard2.find("wizard_stairs_down") || wizard2.find("wizard_stairs_up")) {
+        std::cerr << "Chapter 2 should have only the two choices in the wizard's room.\n";
         return 1;
     }
 
     SceneBook wizard4;
     if (!wizard4.loadFromFile(sceneData + "villain4.txt")
         || !expectLocation(wizard4, "office2", "wizard_study")
-        || !expectAction(wizard4, "office2", "descend", "wizard_stairs_down")
-        || !expectLocation(wizard4, "hall", "wizard_hall")
+        || !expectAction(wizard4, "office2", "look_window", "window_view")
+        || !expectAction(wizard4, "window_view", "next", "office_actions")
+        || !expectAction(wizard4, "office_actions", "look_around", "office_objects")
+        || !expectAction(wizard4, "office_actions", "descend", "wizard_stairs_down")
+        || !expectAction(wizard4, "office_actions", "sit", "finish_preparation")
+        || !expectActionCount(wizard4, "office_actions", 3)
+        || !expectAction(wizard4, "office_objects", "picture", "portrait")
+        || !expectAction(wizard4, "office_objects", "phone_book", "phone_book")
+        || !expectAction(wizard4, "office_objects", "magophone", "magophone")
+        || !expectAction(wizard4, "magophone", "dial_number", "office_actions")
+        || !expectAction(wizard4, "orc_call_2", "call_orcs", "orc_call_3")
+        || !expectAction(wizard4, "orc_call_3", "next", "office_actions")
         || !expectAction(wizard4, "wizard_stairs_down", "next", "hall")
+        || !expectLocation(wizard4, "hall", "wizard_hall")
+        || !expectAction(wizard4, "hall", "basement", "basement")
         || !expectAction(wizard4, "hall", "upstairs", "wizard_stairs_up")
-        || !expectAction(wizard4, "wizard_stairs_up", "next", "office2")
-        || !expectLocation(wizard4, "courtyard", "wizard_exit")
-        || !expectLocation(wizard4, "alchemy", "wizard_alchemy")
-        || !expectLocation(wizard4, "library", "wizard_library")) {
+        || !expectAction(wizard4, "wizard_stairs_up", "next", "office_actions")
+        || !expectActionCount(wizard4, "hall", 4)) {
+        return 1;
+    }
+    const Scene* phoneBook = wizard4.find("phone_book");
+    const Scene* orcGate = wizard4.find("finish_preparation");
+    if (!phoneBook || phoneBook->text.find("1111") == std::string::npos
+        || phoneBook->text.find("2222") == std::string::npos
+        || phoneBook->text.find("2223") == std::string::npos
+        || phoneBook->text.find("Король — номера нет") == std::string::npos
+        || !orcGate || orcGate->type != "gate_orcs") {
+        std::cerr << "Chapter 4 should list the phone numbers and finish by checking the orcs.\n";
         return 1;
     }
 
     SceneBook wizard6;
     if (!wizard6.loadFromFile(sceneData + "villain6.txt")
         || !expectLocation(wizard6, "office3", "wizard_study")
-        || !expectAction(wizard6, "office3", "descend", "wizard_stairs_down")
-        || !expectAction(wizard6, "wizard_stairs_down", "next", "hall")
-        || !expectAction(wizard6, "hall", "upstairs", "wizard_stairs_up")
-        || !expectAction(wizard6, "wizard_stairs_up", "next", "office3")
+        || !expectAction(wizard6, "office3", "look_window", "window_view")
+        || !expectAction(wizard6, "office_actions", "look_around", "office_objects")
+        || !expectAction(wizard6, "office_actions", "descend", "wizard_stairs_down")
+        || !expectEnding(wizard6, "office_actions", "sit", "ending_stay")
+        || !expectActionCount(wizard6, "office_actions", 3)
+        || !expectAction(wizard6, "office_objects", "close_window", "window_closed")
+        || !expectAction(wizard6, "window_closed", "close", "office_actions")
+        || !expectAction(wizard6, "magophone", "dial_number", "office_actions")
+        || !expectAction(wizard6, "wizard_stairs_down", "next", "hall_gate")
         || !expectLocation(wizard6, "library", "wizard_library")
         || !expectLocation(wizard6, "basement", "wizard_basement")
-        || !expectAction(wizard6, "library", "to_base", "basement_gate")) {
+        || !expectAction(wizard6, "library", "book1", "library_book1")
+        || !expectAction(wizard6, "library", "book2", "library_book2")
+        || !expectAction(wizard6, "library", "book3", "library_book3")
+        || !expectAction(wizard6, "library_book1", "next", "library")
+        || !expectAction(wizard6, "library_book2", "next", "library")
+        || !expectAction(wizard6, "library_book3", "next", "library")
+        || !expectAction(wizard6, "basement", "read_book", "read_basement_book")
+        || !expectAction(wizard6, "read_basement_book", "next", "hall_gate")
+        || !expectEnding(wizard6, "hall_ready", "meet", "ending_battle")) {
         return 1;
+    }
+    const Scene* booksGate = wizard6.find("hall_gate");
+    const Scene* hall = wizard6.find("hall");
+    if (!booksGate || booksGate->type != "gate_all_books"
+        || booksGate->ok_next != "hall_ready" || booksGate->fail_next != "hall"
+        || !hall || hall->actions.size() != 4) {
+        std::cerr << "Chapter 6 should show the hero encounter only after all four books.\n";
+        return 1;
+    }
+    for (std::size_t i = 0; i < hall->actions.size(); ++i) {
+        if (hall->actions[i].id == "meet") {
+            std::cerr << "The hero encounter must stay hidden until all four books are read.\n";
+            return 1;
+        }
     }
 
     if (!expectEnding(hero5, "wizard_room_tired", "attack", "exhausted")) {

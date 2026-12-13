@@ -1,15 +1,14 @@
 #include "Hero.h"
+#include "Villain.h"
 #include "World.h"
 
 #include <iostream>
 
 int main() {
-    World trappedWorld;
-    trappedWorld.setTrapsActivated(true);
-    Hero trappedHero(trappedWorld, 3);
-    trappedHero.performAction("depart");
-    if (trappedWorld.strength() != 2) {
-        std::cerr << "An activated trap should cost one strength.\n";
+    if (!Villain::isOrcPhoneNumber("2222")
+        || !Villain::isOrcPhoneNumber("2223")
+        || Villain::isOrcPhoneNumber("1111")) {
+        std::cerr << "The phone should only connect to Grom or Grym's numbers.\n";
         return 1;
     }
 
@@ -18,6 +17,26 @@ int main() {
     orcFight.performAction("fight");
     if (orcWorld.strength() != 1) {
         std::cerr << "The orc fight should cost two strength.\n";
+        return 1;
+    }
+
+    World booksWorld;
+    Villain bookReader(booksWorld, 6);
+    bookReader.performAction("book1");
+    bookReader.performAction("book1");
+    bookReader.performAction("book2");
+    if (booksWorld.libraryBooksRead() != 2 || booksWorld.hasReadAllBooks()) {
+        std::cerr << "Re-reading one book must not count as reading all three.\n";
+        return 1;
+    }
+    bookReader.performAction("book3");
+    if (booksWorld.libraryBooksRead() != 3 || booksWorld.hasReadAllBooks()) {
+        std::cerr << "The basement book should still be required.\n";
+        return 1;
+    }
+    bookReader.performAction("read_book");
+    if (!booksWorld.hasReadAllBooks()) {
+        std::cerr << "All four distinct books should unlock the final meeting.\n";
         return 1;
     }
 

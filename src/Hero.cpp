@@ -23,9 +23,7 @@ std::string Hero::getGoal() const {
 }
 
 void Hero::performAction(const std::string& actionId) {
-    if (actionId == "depart" && iteration_ == 3 && world_.trapsActivated()) {
-        world_.loseStrength(1);
-    } else if (actionId == "fight" && iteration_ == 5) {
+    if (actionId == "fight" && iteration_ == 5) {
         world_.loseStrength(2);
     } else if (actionId == "take_sword") {
         world_.setHasSword(true);

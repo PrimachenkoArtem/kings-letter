@@ -120,14 +120,16 @@ int main() {
     stateWorld.setHasPotion(true);
     stateWorld.setHasKey(true);
     stateWorld.setOrcsGuarding(true);
-    stateWorld.setTrapsActivated(true);
+    stateWorld.markLibraryBookRead(1);
+    stateWorld.setReadBasementBook(true);
     stateWorld.setClosedWindow(true);
     stateWorld.setBattlePath(false);
     stateWorld.loseStrength(2);
     stateWorld.resetPlaythrough();
     if (stateWorld.hasSword() || stateWorld.hasArmor() || stateWorld.strength() != 3
         || !stateWorld.hasMap() || !stateWorld.hasPotion() || !stateWorld.hasKey()
-        || !stateWorld.orcsGuarding() || !stateWorld.trapsActivated()
+        || !stateWorld.orcsGuarding()
+        || stateWorld.libraryBooksRead() != 0 || stateWorld.readBasementBook()
         || !stateWorld.closedWindow() || stateWorld.getBattlePath()) {
         std::cerr << "Playthrough reset did not preserve the right long-term state.\n";
         return 1;

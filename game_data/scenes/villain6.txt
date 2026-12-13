@@ -1,146 +1,211 @@
-# Итерация 6 — Колдун: финальный выбор. Окно или книги.
+# Итерация 6 — осмотр замка и подготовка к встрече с героем
 
 [scene:office3]
-type=narration
+type=choice
 title=Кабинет колдуна
 location=wizard_study
 ascii=study
-text=Ты сидишь за столом. Дежавю — ты уже видел это. Герой приедет,
-text=вопрос только в том, как встретить его.
-actions=close:Закрыть окно и усилить патруль:next=close_window
-actions=study:Изучить древнюю магию:next=library
-actions=look:Осмотреть кабинет:next=office3_inspect
-actions=descend:Спуститься в нижний зал:next=wizard_stairs_down
+text=Герой скоро придёт. Посмотри в окно, чтобы узнать, где он сейчас.
+actions=look_window:Посмотреть в окно:next=window_view
 
-[scene:office3_inspect]
+[scene:window_view]
 type=narration
+title=Окно
+location=wizard_study
+ascii=castle
+text=Ты видишь гонцов короля на дороге. Герой уже близко.
+actions=next:Далее:next=office_actions
+
+[scene:office_actions]
+type=choice
 title=Кабинет колдуна
 location=wizard_study
 ascii=study
-text=На столе записи о магии, а за окном видны ворота и дорожка к библиотеке.
-actions=back:Вернуться к выбору:next=office3
+text=Осмотрись, спустись в комнаты или закончи приготовления.
+actions=look_around:Осмотреться:next=office_objects
+actions=descend:Спуститься вниз:next=wizard_stairs_down
+actions=sit:Сесть за стол и остаться:ending=ending_stay
+
+[scene:office_objects]
+type=choice
+title=Кабинет колдуна
+location=wizard_study
+ascii=study
+text=В кабинете висят картина, лежит книга звонков и стоит магофон.
+actions=picture:Посмотреть на картину:next=portrait
+actions=phone_book:Посмотреть книгу звонков:next=phone_book
+actions=magophone:Взять магофон:next=magophone
+actions=close_window:Закрыть окно:next=window_closed
+actions=back:Вернуться к выбору:next=office_actions
+
+[scene:portrait]
+type=narration
+title=Картина
+location=wizard_study
+ascii=study
+text=На картине молодой колдун стоит рядом со своим отцом у ворот замка.
+actions=next:Далее:next=office_actions
+
+[scene:phone_book]
+type=narration
+title=Книга звонков
+location=wizard_study
+ascii=study
+text=Пиццерия — 1111
+text=Гром — 2222
+text=Грым — 2223
+text=Король — номера нет
+actions=next:Далее:next=office_actions
+
+[scene:magophone]
+type=choice
+title=Магофон
+location=wizard_study
+ascii=study
+text=Введи номер из книги звонков.
+actions=dial_number:Ввести номер:next=office_actions
+actions=back:Убрать магофон:next=office_actions
+
+[scene:phone_no_answer]
+type=narration
+title=Магофон
+location=wizard_study
+ascii=study
+text=Долгие гудки. На другом конце никто не отвечает.
+actions=next:Далее:next=office_actions
+
+[scene:orc_call_1]
+type=narration
+title=Разговор по магофону
+location=wizard_study
+ascii=study
+text=В трубке раздаётся голос Грома: «Босс, наконец-то! Мы на связи».
+actions=next:Далее:next=orc_call_2
+
+[scene:orc_call_2]
+type=narration
+title=Разговор по магофону
+location=wizard_study
+ascii=study
+text=Грым перебивает брата: «Скажи только слово — и мы будем у ворот».
+actions=call_orcs:Далее:next=orc_call_3
+
+[scene:orc_call_3]
+type=narration
+title=Разговор по магофону
+location=wizard_study
+ascii=study
+text=«Держите ворота», — говоришь ты. Орки обещают прибыть вовремя.
+actions=next:Завершить разговор:next=office_actions
+
+[scene:window_closed]
+type=narration
+title=Окно
+location=wizard_study
+ascii=study
+text=Ты закрываешь окно и проверяешь засов.
+actions=close:Далее:next=office_actions
 
 [scene:wizard_stairs_down]
 type=narration
 title=Лестница
 location=wizard_stairs
 ascii=stairs
-text=Ты спускаешься в зал нижнего этажа. Отсюда видны открытая дверь и комнаты замка.
-actions=next:Выйти в зал:next=hall
+text=Ты спускаешься в коридор нижнего этажа.
+actions=next:Выйти в коридор:next=hall_gate
 
-[scene:wizard_stairs_up]
-type=narration
-title=Лестница
-location=wizard_stairs
-ascii=stairs
-text=Ты поднимаешься обратно к кабинету.
-actions=next:Вернуться наверх:next=office3
+[scene:hall_gate]
+type=gate_all_books
+ok_next=hall_ready
+fail_next=hall
 
 [scene:hall]
 type=choice
-title=Зал
-location=wizard_hall
-ascii=castle
-text=Внизу открытая дверь, а рядом коридор к комнатам.
-actions=look:Осмотреться:next=messengers
-actions=exit:Выйти через открытую дверь:next=courtyard
-actions=rooms:Осмотреть комнаты:next=rooms
-actions=upstairs:Подняться в кабинет:next=wizard_stairs_up
-
-[scene:messengers]
-type=narration
-title=Открытый выход
-location=wizard_exit
-ascii=castle
-text=Снаружи пусто. Гонцы давно уехали.
-actions=back:Вернуться в зал:next=hall
-
-[scene:courtyard]
-type=narration
-title=Открытый выход
-location=wizard_exit
-ascii=castle
-text=Ты выходишь во двор замка. Ворота закрыты, и путь наружу свободен.
-actions=back:Вернуться в зал:next=hall
-
-[scene:rooms]
-type=choice
-title=Комнаты нижнего этажа
+title=Коридор
 location=wizard_hall
 ascii=corridor
-text=Из зала можно войти в библиотеку. Подвал откроется после изучения книг.
+text=Выбери комнату для осмотра или поднимись обратно в кабинет.
+actions=basement:Зайти в подвал:next=basement
+actions=alchemy:Зайти в алхимическую:next=alchemy
 actions=library:Зайти в библиотеку:next=library
 actions=upstairs:Подняться в кабинет:next=wizard_stairs_up
 
-[scene:close_window]
-type=narration
-title=Кабинет колдуна
-location=wizard_study
-ascii=study
-text=Ты закрываешь окно в библиотеке. Орки теперь патрулируют
-text=территорию, ворота на засове.
-actions=stay:Остаться в замке:ending=ending_stay
-
-[scene:library]
+[scene:hall_ready]
 type=choice
-title=Библиотека
-location=wizard_library
-ascii=study
-text=Ты идёшь в библиотеку. На полке — три книги по тёмной магии.
-text=Четвёртая книга лежит глубже, в подвале.
-actions=book1:Прочитать книгу 1:next=library_book1
-actions=book2:Прочитать книгу 2:next=library_book2
-actions=book3:Прочитать книгу 3:next=library_book3
-actions=to_base:Идти в подвал:next=basement_gate
-actions=back:Вернуться в нижний зал:next=hall
-
-[scene:library_book1]
-type=narration
-title=Библиотека — книга 1
-location=wizard_library
-ascii=study
-text=Первая книга: ритуалы призыва. Страницы шевелятся сами,
-text=будто ждут твоего прикосновения.
-actions=next:Вернуться к полке:next=library
-
-[scene:library_book2]
-type=narration
-title=Библиотека — книга 2
-location=wizard_library
-ascii=study
-text=Вторая книга: история предателей. Последняя глава вырвана —
-text=кто-то не хотел, чтобы её читали.
-actions=next:Вернуться к полке:next=library
-
-[scene:library_book3]
-type=narration
-title=Библиотека — книга 3
-location=wizard_library
-ascii=study
-text=Третья книга: заклинания стража. Текст светится, когда ты
-text=произносишь имя героя.
-actions=next:Вернуться к полке:next=library
-
-[scene:basement_gate]
-type=gate_books
-ok_next=basement
-fail_next=library
+title=Коридор
+location=wizard_hall
+ascii=corridor
+text=Ты изучил все четыре книги. Теперь можно пойти навстречу герою.
+actions=meet:Пойти навстречу герою:ending=ending_battle
+actions=basement:Зайти в подвал:next=basement
+actions=alchemy:Зайти в алхимическую:next=alchemy
+actions=library:Зайти в библиотеку:next=library
+actions=upstairs:Подняться в кабинет:next=wizard_stairs_up
 
 [scene:basement]
-type=choice
+type=room
 title=Подвал
 location=wizard_basement
 ascii=corridor
-text=В подвале ты находишь пыльную книгу за решёткой. Последнее
-text=заклинание — непобедимая магия, старше самого замка.
-actions=read_book:Прочитать книгу:next=read_basement_book
-actions=back:Вернуться:next=library
+text=За решёткой лежит четвёртая книга с древним заклинанием.
+actions=read_book:Изучить книгу:next=read_basement_book
+actions=back:Вернуться в коридор:next=hall_gate
 
 [scene:read_basement_book]
 type=narration
 title=Подвал
 location=wizard_basement
 ascii=corridor
-text=Ты читаешь. Буквы складываются в узор, узор — в силу. Теперь
-text=ты знаешь, как победить героя.
-actions=fight:Идти в бой:ending=ending_battle
+text=Ты прочитал четвёртую книгу. Теперь знаешь, как победить героя.
+actions=next:Далее:next=hall_gate
+
+[scene:alchemy]
+type=room
+title=Алхимическая
+location=wizard_alchemy
+ascii=forge
+text=Котлы и склянки ждут следующего опыта.
+actions=back:Вернуться в коридор:next=hall_gate
+
+[scene:library]
+type=choice
+title=Библиотека
+location=wizard_library
+ascii=study
+text=Изучи все три книги, чтобы открыть путь к четвёртой книге в подвале.
+actions=book1:Прочитать первую книгу:next=library_book1
+actions=book2:Прочитать вторую книгу:next=library_book2
+actions=book3:Прочитать третью книгу:next=library_book3
+actions=back:Вернуться в коридор:next=hall_gate
+
+[scene:library_book1]
+type=narration
+title=Первая книга
+location=wizard_library
+ascii=study
+text=В первой книге описаны ритуалы призыва и защиты замка.
+actions=next:Далее:next=library
+
+[scene:library_book2]
+type=narration
+title=Вторая книга
+location=wizard_library
+ascii=study
+text=Во второй книге собраны истории о магах, переживших осаду.
+actions=next:Далее:next=library
+
+[scene:library_book3]
+type=narration
+title=Третья книга
+location=wizard_library
+ascii=study
+text=Третья книга раскрывает заклинание, способное остановить героя.
+actions=next:Далее:next=library
+
+[scene:wizard_stairs_up]
+type=narration
+title=Лестница
+location=wizard_stairs
+ascii=stairs
+text=Ты поднимаешься обратно в кабинет.
+actions=next:Вернуться к выбору:next=office_actions

@@ -38,11 +38,10 @@ void MenuTree::rebuild() {
     nodes_.push_back(i2);
 
     const char* wizEndings[][2] = {
-        {"wizard_win", "Победа колдуна"},
-        {"wizard_lose", "Поражение"},
-        {"wizard_surrender", "Сдался"}
+        {"wizard_win", "Отпор"},
+        {"wizard_lose", "Разговор"}
     };
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 2; ++i) {
         Node n;
         n.isIteration = false;
         n.iteration = 2;
@@ -217,11 +216,6 @@ void MenuTree::draw(Window& window) const {
         row += 1;
     }
 
-    window.setColor(ColorBlue);
-    std::string traps = world_.trapsActivated()
-                            ? "Ловушки замка: АКТИВИРОВАНЫ (для следующей итерации)"
-                            : "Ловушки замка: не активированы";
-    window.printAt(4, 22, traps);
     window.resetColor();
     window.flush();
 }
