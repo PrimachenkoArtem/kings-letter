@@ -23,7 +23,11 @@ std::string Hero::getGoal() const {
 }
 
 void Hero::performAction(const std::string& actionId) {
-    if (actionId == "take_sword") {
+    if (actionId == "depart" && iteration_ == 3 && world_.trapsActivated()) {
+        world_.loseStrength(1);
+    } else if (actionId == "fight" && iteration_ == 5) {
+        world_.loseStrength(2);
+    } else if (actionId == "take_sword") {
         world_.setHasSword(true);
     } else if (actionId == "no_sword") {
         world_.setHasSword(false);
@@ -36,6 +40,20 @@ void Hero::performAction(const std::string& actionId) {
         // 50 монет за броню: мешок опустошается, броня надета.
         world_.setHasArmor(true);
         world_.setHasCoinPouch(false);
+    } else if (actionId == "atk1" || actionId == "parry1"
+               || actionId == "atk2" || actionId == "parry2"
+               || actionId == "atk3" || actionId == "parry3"
+               || actionId == "atk4" || actionId == "parry4"
+               || actionId == "atk5" || actionId == "parry5") {
+        const bool correct = actionId == "atk1" || actionId == "parry2"
+            || actionId == "parry3" || actionId == "atk4" || actionId == "parry5";
+        if (!world_.hasSword() || !correct) {
+            world_.recordBattleMistake();
+            if (!world_.hasSword()
+                || world_.battleMistakes() > (world_.hasArmor() ? 1 : 0)) {
+                world_.setCurrentEnding("ending_defeat");
+            }
+        }
     }
 }
 
@@ -50,6 +68,7 @@ bool Hero::checkLoseCondition() const {
     return e == "sleep" || e == "strangle" || e == "no_chance"
         || e == "burned" || e == "slain_melee"
         || e == "exhausted" || e == "frog_defeat"
+        || e == "burned5" || e == "slain_melee5"
         || e == "ending_defeat" || e == "ending_dungeon";
 }
 

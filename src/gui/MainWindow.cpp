@@ -10,31 +10,30 @@
 #include <QHBoxLayout>
 #include <QBrush>
 #include <QColor>
+#include <QGraphicsObject>
+#include <QGraphicsPathItem>
+#include <QGraphicsScene>
+#include <QGraphicsSceneHoverEvent>
+#include <QGraphicsSceneMouseEvent>
+#include <QGraphicsView>
 #include <QLabel>
 #include <QLayoutItem>
 #include <QMessageBox>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPolygonF>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QStackedWidget>
 #include <QStringList>
-#include <QTreeWidget>
 #include <QVBoxLayout>
 #include <QWidget>
 
+#include <functional>
 #include <utility>
 #include <vector>
 
 namespace {
-
-const char* kChapterTitles[] = {
-    "Герой и письмо",
-    "Колдун",
-    "Кузница",
-    "Осмотр замка",
-    "Герой у ворот",
-    "Выбор колдуна",
-    "Последняя встреча"
-};
 
 const char* kRoomIds[] = {"basement", "alchemy", "library", "office"};
 const char* kRoomTitles[] = {"Подвал", "Алхимическая", "Библиотека", "Кабинет"};
@@ -42,25 +41,234 @@ const char* kRoomTitles[] = {"Подвал", "Алхимическая", "Биб
 struct PlotEnding {
     const char* id;
     const char* title;
+    const char* detail;
 };
 
-const PlotEnding kPlotEndings[][4] = {
-    {{"sleep", "Сон"}, {"strangle", "Удушение"}, {"no_chance", "Без шанса"}},
-    {{"wizard_win", "Победа колдуна"}, {"wizard_lose", "Поражение"}, {"wizard_surrender", "Сдался"}},
-    {{"burned", "Сожжён"}, {"honest_fight", "Честный бой"}, {"slain_melee", "Убит в рукопашной"}},
-    {{"orc_bodyguards", "Орки-стражи"}, {"no_preparation", "Без подготовки"},
-     {"paranoia", "Паранойя"}, {"too_confident", "Самоуверенность"}},
-    {{"window_victory", "Победа через окно"}, {"exhausted", "Изнеможение"},
-     {"frog_defeat", "Орки у ворот"}},
-    {{"ending_stay", "Остаться в замке"}, {"ending_battle", "Идти в бой"}},
-    {{"ending_victory", "Победа в бою"}, {"ending_friendship", "Дружба с колдуном"},
-     {"ending_dungeon", "Подвал"}, {"ending_defeat", "Поражение в бою"}}
+const PlotEnding kPlotEndings[][5] = {
+    {{"sleep", "Сон", "не выполнил приказ"},
+     {"strangle", "Удушение", "без меча"},
+     {"no_chance", "Без шанса", "с мечом"}},
+    {{"wizard_win", "Ловушки", "колдун подготовился"},
+     {"wizard_lose", "Поражение", "не дал отпор"},
+     {"wizard_surrender", "Сдача", "отдал золото"}},
+    {{"burned", "Сожжён", "нет брони"},
+     {"slain_melee", "Убит в рукопашной", "броня, нет меча"},
+     {"honest_fight", "Честный бой", "броня и меч"}},
+    {{"orc_bodyguards", "Орки-телохранители", "колдун вызвал орков"},
+     {"no_preparation", "Без подготовки", "не подготовился"},
+     {"paranoia", "Паранойя оправдалась", "колдун сидит"},
+     {"too_confident", "Слишком уверен", "не заметил гонцов"}},
+    {{"window_victory", "Победа через окно", "броня и меч"},
+     {"exhausted", "Истощение", "дрался с орками"},
+     {"frog_defeat", "Поражение у ворот", "не прошёл орков"},
+     {"burned5", "Сожжён", "нет брони"},
+     {"slain_melee5", "Убит в рукопашной", "нет меча"}},
+    {{"ending_stay", "Остаться", "выбор пути 7Б · чай"},
+     {"ending_battle", "Выйти на бой", "выбор пути 7А · битва"}},
+    {{"ending_victory", "Цикл прерван", "разбил кристалл"},
+     {"ending_mordred_killed", "Всё сначала", "добил колдуна"},
+     {"ending_friendship", "Шашлыки", "поверил"},
+     {"ending_dungeon", "Вечное заключение", "предал"},
+     {"ending_defeat", "Падение героя", "ошибка в бою"}}
 };
 
-const int kPlotEndingCounts[] = {3, 3, 3, 4, 3, 2, 4};
+const int kPlotEndingCounts[] = {3, 3, 3, 4, 5, 2, 5};
+
+const qreal kChapterCardWidth = 196.0;
+const qreal kChapterCardHeight = 76.0;
+const qreal kEndingCardHeight = 68.0;
+const qreal kChapterColumnGap = 226.0;
+const qreal kChapterRowY = 62.0;
+const qreal kEndingStartY = 190.0;
+const qreal kEndingRowGap = 82.0;
+
+struct PlotColor {
+    QColor fill;
+    QColor border;
+    QColor title;
+    QColor detail;
+};
+
+const PlotColor kProgressColor = {
+    QColor("#3d358e"), QColor("#8378ed"), QColor("#e6e2ff"), QColor("#bdb7f5")
+};
+const PlotColor kDeadEndColor = {
+    QColor("#444444"), QColor("#999999"), QColor("#dedede"), QColor("#b8b8b8")
+};
+const PlotColor kBestEndingColor = {
+    QColor("#075647"), QColor("#36b89a"), QColor("#b4f0de"), QColor("#6cceb1")
+};
+const PlotColor kCostEndingColor = {
+    QColor("#663c08"), QColor("#e39700"), QColor("#ffd08a"), QColor("#efa325")
+};
+const PlotColor kLockedChapterColor = {
+    QColor("#292a31"), QColor("#555762"), QColor("#a6a7ae"), QColor("#82838c")
+};
+
+class PlotNode : public QGraphicsObject {
+public:
+    PlotNode(const QString& title, const QString& detail, const QSizeF& size,
+             const PlotColor& color, bool enabled, const QString& tooltip,
+             std::function<void()> onClick = std::function<void()>())
+        : size_(size)
+        , color_(color)
+        , enabled_(enabled)
+        , hovered_(false)
+        , title_(title)
+        , detail_(detail)
+        , tooltip_(tooltip)
+        , onClick_(onClick) {
+        setAcceptHoverEvents(true);
+        setAcceptedMouseButtons(enabled ? Qt::LeftButton : Qt::NoButton);
+        setToolTip(tooltip_);
+    }
+
+    QRectF boundingRect() const override {
+        return QRectF(QPointF(0, 0), size_);
+    }
+
+    void paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*) override {
+        painter->setRenderHint(QPainter::Antialiasing);
+        QColor fill = color_.fill;
+        QColor border = color_.border;
+        if (hovered_ && enabled_) {
+            fill = fill.lighter(118);
+            border = border.lighter(115);
+        }
+        painter->setPen(QPen(border, 1.2));
+        painter->setBrush(fill);
+        painter->drawRoundedRect(boundingRect(), 15, 15);
+
+        painter->setPen(color_.title);
+        QFont titleFont = painter->font();
+        titleFont.setPointSize(15);
+        titleFont.setBold(true);
+        painter->setFont(titleFont);
+        painter->drawText(QRectF(8, 8, size_.width() - 16, 30),
+                          Qt::AlignCenter | Qt::TextWordWrap, title_);
+
+        painter->setPen(color_.detail);
+        QFont detailFont = painter->font();
+        detailFont.setPointSize(11);
+        detailFont.setBold(false);
+        painter->setFont(detailFont);
+        painter->drawText(QRectF(8, 39, size_.width() - 16, 23),
+                          Qt::AlignCenter | Qt::TextWordWrap, detail_);
+    }
+
+protected:
+    void hoverEnterEvent(QGraphicsSceneHoverEvent*) override {
+        hovered_ = true;
+        update();
+    }
+
+    void hoverLeaveEvent(QGraphicsSceneHoverEvent*) override {
+        hovered_ = false;
+        update();
+    }
+
+    void mousePressEvent(QGraphicsSceneMouseEvent* event) override {
+        if (enabled_ && onClick_) {
+            onClick_();
+        }
+        event->accept();
+    }
+
+private:
+    QSizeF size_;
+    PlotColor color_;
+    bool enabled_;
+    bool hovered_;
+    QString title_;
+    QString detail_;
+    QString tooltip_;
+    std::function<void()> onClick_;
+};
+
+void addArrow(QGraphicsScene* scene, const QPointF& from, const QPointF& to,
+              const QColor& color, bool horizontalElbow = false) {
+    QPainterPath path(from);
+    if (horizontalElbow) {
+        const qreal elbowX = (from.x() + to.x()) / 2.0;
+        path.lineTo(elbowX, from.y());
+        path.lineTo(elbowX, to.y());
+    }
+    path.lineTo(to);
+    QGraphicsPathItem* line = scene->addPath(path, QPen(color, 2.2, Qt::SolidLine,
+                                                         Qt::RoundCap, Qt::RoundJoin));
+    line->setZValue(-1);
+    const QPointF direction = from.y() == to.y() ? QPointF(-1, 0) : QPointF(0, -1);
+    const QPointF normal(-direction.y(), direction.x());
+    const QPointF base = to + direction * 11.0;
+    QPolygonF head;
+    head << to << base + normal * 5.0 << base - normal * 5.0;
+    QGraphicsPathItem* arrow = scene->addPath(QPainterPath());
+    QPainterPath headPath;
+    headPath.addPolygon(head);
+    arrow->setPath(headPath);
+    arrow->setPen(Qt::NoPen);
+    arrow->setBrush(color);
+    arrow->setZValue(-1);
+}
 
 QString fromUtf8(const std::string& value) {
     return QString::fromUtf8(value.data(), static_cast<int>(value.size()));
+}
+
+QString mapNode(const Scene& scene, const char* id, const char* title) {
+    const QString label = QString::fromUtf8(title);
+    if (scene.location == id) {
+        return QStringLiteral("<b style='color:#f0c878'>● %1</b>").arg(label);
+    }
+    return QStringLiteral("○ %1").arg(label);
+}
+
+QString renderLocationMap(const Scene& scene, bool hero, int iteration) {
+    if (hero) {
+        QString map = mapNode(scene, "home", "Дом")
+            + QStringLiteral("<br>↓<br>")
+            + mapNode(scene, "field", "Поле");
+        const bool atForgeBranch = scene.id == "field_paths"
+            || scene.id.find("forge") == 0;
+        if (iteration >= 3 && atForgeBranch) {
+            map += QStringLiteral("<br>&nbsp;&nbsp;└→ ")
+                + mapNode(scene, "forge_trail", "Тропа к кузнице")
+                + QStringLiteral("<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└→ ")
+                + mapNode(scene, "forge", "Кузница");
+        }
+        map += QStringLiteral("<br>↓<br>")
+            + mapNode(scene, "gates", "Ворота замка");
+        if (iteration >= 5 && scene.location == "frog") {
+            map += QStringLiteral("<br>&nbsp;&nbsp;└→ ")
+                + mapNode(scene, "frog", "Жаба у ворот");
+        }
+        map += QStringLiteral("<br>↓<br>")
+            + mapNode(scene, "castle", "Замок")
+            + QStringLiteral("<br>↓<br>")
+            + mapNode(scene, "stairs", "Лестница")
+            + QStringLiteral("<br>↓<br>")
+            + mapNode(scene, "wizard", "Комната колдуна");
+        return map;
+    }
+
+    QString map = mapNode(scene, "wizard_study", "Кабинет")
+        + QStringLiteral("<br>↓<br>")
+        + mapNode(scene, "wizard_stairs", "Лестница")
+        + QStringLiteral("<br>↓<br>")
+        + mapNode(scene, "wizard_hall", "Зал")
+        + QStringLiteral("<br>&nbsp;&nbsp;├→ ")
+        + mapNode(scene, "wizard_exit", "Открытая дверь")
+        + QStringLiteral("<br>&nbsp;&nbsp;└→ Комнаты:")
+        + QStringLiteral("<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;")
+        + mapNode(scene, "wizard_basement", "Подвал")
+        + QStringLiteral("<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;")
+        + mapNode(scene, "wizard_alchemy", "Алхимическая")
+        + QStringLiteral("<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;")
+        + mapNode(scene, "wizard_library", "Библиотека")
+        + QStringLiteral("<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;")
+        + mapNode(scene, "wizard_office", "Кабинет (2 этаж)");
+    Q_UNUSED(iteration);
+    return map;
 }
 
 QLabel* makeLabel(const QString& text, const QString& styleClass = QString()) {
@@ -83,7 +291,8 @@ QPushButton* makeButton(const QString& text, const QString& styleClass = QString
 }  // namespace
 
 MainWindow::MainWindow()
-    : screens_(new QStackedWidget)
+    : currentIteration_(0)
+    , screens_(new QStackedWidget)
     , mainMenu_(nullptr)
     , chapterMap_(nullptr)
     , gameScreen_(nullptr)
@@ -101,6 +310,7 @@ MainWindow::MainWindow()
     , castleTitle_(nullptr)
     , castleText_(nullptr)
     , castleStatus_(nullptr)
+    , castleLocationMapLabel_(nullptr)
     , castleActionLayout_(nullptr)
     , actionLayout_(nullptr) {
     setWindowTitle(QStringLiteral("Письмо короля"));
@@ -212,36 +422,30 @@ QWidget* MainWindow::createMainMenu() {
 QWidget* MainWindow::createChapterMap() {
     QWidget* page = new QWidget;
     QVBoxLayout* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(56, 38, 56, 42);
-    layout->setSpacing(18);
+    layout->setContentsMargins(28, 22, 28, 24);
+    layout->setSpacing(12);
     QPushButton* backButton = makeButton(QStringLiteral("←  Главное меню"), "back");
     layout->addWidget(backButton, 0, Qt::AlignLeft);
     layout->addWidget(makeLabel(QStringLiteral("Дерево сюжета"), "sectionTitle"));
     layout->addWidget(makeLabel(
-        QStringLiteral("Ответвления показывают концовки. Только сюжетные переходы открывают следующую главу."),
+        QStringLiteral("Главы идут слева направо. Концовки показаны под каждой главой; нажмите на открытую главу, чтобы начать."),
         "muted"));
 
-    chapterTree_ = new QTreeWidget;
-    chapterTree_->setHeaderHidden(true);
-    chapterTree_->setIndentation(24);
-    chapterTree_->setAnimated(true);
-    chapterTree_->setUniformRowHeights(true);
+    chapterTree_ = new QGraphicsView;
+    chapterTree_->setScene(new QGraphicsScene(chapterTree_));
+    chapterTree_->setRenderHint(QPainter::Antialiasing);
+    chapterTree_->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    chapterTree_->setDragMode(QGraphicsView::ScrollHandDrag);
+    chapterTree_->setMinimumHeight(420);
+    chapterTree_->setFrameShape(QFrame::NoFrame);
     chapterTree_->setStyleSheet(QStringLiteral(
-        "QTreeWidget { background: #141821; border: 1px solid #343b49; "
-        "border-radius: 10px; padding: 10px; font-size: 15px; }"
-        "QTreeWidget::item { padding: 5px 2px; }"
-        "QTreeWidget::item:selected { background: #34303a; }"));
+        "QGraphicsView { background: #171717; border: 1px solid #343434; "
+        "border-radius: 10px; }"
+        "QScrollBar:horizontal, QScrollBar:vertical { background: #242424; "
+        "border: 0; margin: 0; }"
+        "QScrollBar::handle:horizontal, QScrollBar::handle:vertical { "
+        "background: #555; border-radius: 5px; min-width: 24px; min-height: 24px; }"));
     layout->addWidget(chapterTree_, 1);
-    connect(chapterTree_, &QTreeWidget::itemClicked, this,
-            [this](QTreeWidgetItem* item, int) {
-                const int iteration = item->data(0, Qt::UserRole).toInt();
-                if (iteration > 0 && iteration <= world_.unlockedIteration()) {
-                    if (iteration == 7) {
-                        world_.setBattlePath(item->data(0, Qt::UserRole + 1).toBool());
-                    }
-                    startIteration(iteration);
-                }
-            });
     rebuildChapterTree();
 
     connect(backButton, &QPushButton::clicked, this, [this]() {
@@ -254,74 +458,143 @@ void MainWindow::rebuildChapterTree() {
     if (!chapterTree_) {
         return;
     }
-    chapterTree_->clear();
-    addChapterTreeItem(nullptr, 1, world_.getBattlePath());
-    chapterTree_->expandAll();
-}
+    QGraphicsScene* scene = chapterTree_->scene();
+    scene->clear();
 
-QTreeWidgetItem* MainWindow::addChapterTreeItem(QTreeWidgetItem* parent, int iteration,
-                                                bool battlePath) {
-    QTreeWidgetItem* chapter = parent ? new QTreeWidgetItem(parent)
-                                      : new QTreeWidgetItem(chapterTree_);
-    const bool unlocked = iteration <= world_.unlockedIteration();
-    const QString state = unlocked ? QStringLiteral("ОТКРЫТА")
-                                   : QStringLiteral("ЗАКРЫТА");
-    QString pathLabel;
-    if (iteration == 7) {
-        pathLabel = battlePath ? QStringLiteral(" · БИТВА") : QStringLiteral(" · МИР");
-    }
-    chapter->setText(0, QStringLiteral("ГЛАВА %1 · %2%3   [%4]")
-                            .arg(iteration)
-                            .arg(QString::fromUtf8(kChapterTitles[iteration - 1]))
-                            .arg(pathLabel)
-                            .arg(state));
-    chapter->setData(0, Qt::UserRole, iteration);
-    chapter->setData(0, Qt::UserRole + 1, battlePath);
-    if (!unlocked) {
-        chapter->setDisabled(true);
-    }
-    if (unlocked) {
-        chapter->setForeground(0, QBrush(QColor("#f0c878")));
-    }
+    const char* chapterTitles[] = {
+        "1 Герой", "2 Колдун", "3 Герой", "4 Колдун",
+        "5 Герой", "6 Колдун", "7 Финал"
+    };
+    const char* chapterDetails[] = {
+        "письмо", "ловушки", "броня", "орки", "окно", "выбор",
+        world_.getBattlePath() ? "7А · битва" : "7Б · чай"
+    };
+    const qreal left = 30.0;
+    const qreal width = 7 * kChapterColumnGap;
+    const qreal height = 690.0;
+    QPointF chapterPositions[7];
+    QPointF endingPositions[7][5];
+    const QPointF chapterSize(kChapterCardWidth, kChapterCardHeight);
+    const QPointF endingSize(kChapterCardWidth, kEndingCardHeight);
+    const bool chapterUnlocked[7] = {
+        world_.unlockedIteration() >= 1, world_.unlockedIteration() >= 2,
+        world_.unlockedIteration() >= 3, world_.unlockedIteration() >= 4,
+        world_.unlockedIteration() >= 5, world_.unlockedIteration() >= 6,
+        world_.unlockedIteration() >= 7
+    };
 
-    for (int i = 0; i < kPlotEndingCounts[iteration - 1]; ++i) {
-        const PlotEnding& route = kPlotEndings[iteration - 1][i];
-        const int nextIteration = World::nextIterationForEnding(route.id);
-        const bool opensNext = nextIteration == iteration + 1;
-        const bool completed = world_.isEndingCompleted(route.id);
-        QString routeText = completed ? QStringLiteral("✓  ") : QStringLiteral("○  ");
-        routeText += QString::fromUtf8(route.title);
-        if (opensNext) {
-            routeText += QStringLiteral("  →  Глава %1").arg(nextIteration);
-        } else if (iteration == 7) {
-            routeText += QStringLiteral("  ·  финал");
-        }
-
-        QTreeWidgetItem* ending = new QTreeWidgetItem(chapter);
-        ending->setText(0, routeText);
-        ending->setData(0, Qt::UserRole, 0);
-        if (opensNext) {
-            ending->setForeground(0, QBrush(QColor("#d7a85a")));
-        } else {
-            ending->setForeground(0, QBrush(QColor("#a7adba")));
-        }
-        if (completed) {
-            ending->setForeground(0, QBrush(QColor("#8fca9b")));
-        }
-        ending->setToolTip(0, opensNext
-                                  ? QStringLiteral("Эта концовка открывает следующую главу.")
-                                  : QStringLiteral("Эта концовка не открывает следующую главу."));
-
-        if (opensNext && nextIteration <= 7) {
-            const bool nextBattlePath = route.id == std::string("ending_battle")
-                                            ? true
-                                            : route.id == std::string("ending_stay")
-                                                  ? false
-                                                  : battlePath;
-            addChapterTreeItem(ending, nextIteration, nextBattlePath);
+    for (int chapter = 0; chapter < 7; ++chapter) {
+        const qreal x = left + chapter * kChapterColumnGap;
+        chapterPositions[chapter] = QPointF(x, kChapterRowY);
+        for (int route = 0; route < kPlotEndingCounts[chapter]; ++route) {
+            endingPositions[chapter][route] =
+                QPointF(x, kEndingStartY + route * kEndingRowGap);
         }
     }
-    return chapter;
+
+    for (int chapter = 0; chapter < 7; ++chapter) {
+        const QPointF position = chapterPositions[chapter];
+        const QPointF cardBottom(position.x() + kChapterCardWidth / 2.0,
+                                 position.y() + kChapterCardHeight);
+        const qreal railX = position.x() - 12.0;
+        const qreal railTop = cardBottom.y() + 14.0;
+        const qreal railBottom = endingPositions[chapter][kPlotEndingCounts[chapter] - 1].y()
+                                 + kEndingCardHeight / 2.0;
+        QPainterPath branch(cardBottom);
+        branch.lineTo(cardBottom.x(), railTop);
+        branch.lineTo(railX, railTop);
+        branch.lineTo(railX, railBottom);
+        scene->addPath(branch, QPen(QColor("#777777"), 1.6));
+
+        for (int routeIndex = 0; routeIndex < kPlotEndingCounts[chapter]; ++routeIndex) {
+            const PlotEnding& route = kPlotEndings[chapter][routeIndex];
+            const QPointF endingPosition = endingPositions[chapter][routeIndex];
+            const QPointF routeCenter(endingPosition.x(),
+                                      endingPosition.y() + kEndingCardHeight / 2.0);
+            scene->addLine(railX, routeCenter.y(), endingPosition.x(), routeCenter.y(),
+                           QPen(QColor("#777777"), 1.6));
+
+            const int nextIteration = World::nextIterationForEnding(route.id);
+            if (nextIteration == chapter + 2 && nextIteration <= 7) {
+                const QPointF nextChapter = chapterPositions[nextIteration - 1];
+                const QPointF from(endingPosition.x() + kChapterCardWidth, routeCenter.y());
+                const QPointF to(nextChapter.x(), nextChapter.y() + kChapterCardHeight / 2.0);
+                addArrow(scene, from, to, kProgressColor.border, true);
+            }
+        }
+    }
+
+    for (int chapter = 0; chapter < 7; ++chapter) {
+        const bool unlocked = chapterUnlocked[chapter];
+        const bool selectedBattlePath = world_.getBattlePath();
+        const PlotColor color = unlocked ? kProgressColor : kLockedChapterColor;
+        const QString title = QString::fromUtf8(chapterTitles[chapter]);
+        const QString detail = QString::fromUtf8(chapterDetails[chapter]);
+        const int iteration = chapter + 1;
+        PlotNode* chapterNode = new PlotNode(
+            title, detail, QSizeF(chapterSize.x(), chapterSize.y()), color, unlocked,
+            unlocked ? QStringLiteral("Нажмите, чтобы начать главу %1.").arg(iteration)
+                     : QStringLiteral("Глава закрыта: сначала завершите предыдущую главу."),
+            [this, iteration, selectedBattlePath]() {
+                if (iteration == 7) {
+                    world_.setBattlePath(selectedBattlePath);
+                }
+                startIteration(iteration);
+            });
+        chapterNode->setPos(chapterPositions[chapter]);
+        scene->addItem(chapterNode);
+
+        for (int routeIndex = 0; routeIndex < kPlotEndingCounts[chapter]; ++routeIndex) {
+            const PlotEnding& route = kPlotEndings[chapter][routeIndex];
+            const int nextIteration = World::nextIterationForEnding(route.id);
+            const bool opensNext = nextIteration == iteration + 1;
+            const bool completed = world_.isEndingCompleted(route.id);
+            PlotColor routeColor = kDeadEndColor;
+            if (opensNext) {
+                routeColor = kProgressColor;
+            } else if (std::string(route.id) == "ending_friendship") {
+                routeColor = kBestEndingColor;
+            } else if (std::string(route.id) == "ending_victory"
+                       || std::string(route.id) == "ending_dungeon") {
+                routeColor = kCostEndingColor;
+            }
+
+            QString endingTitle = QString::fromUtf8(route.title);
+            if (completed) {
+                endingTitle.prepend(QStringLiteral("✓ "));
+            }
+            const QString tooltip = opensNext
+                ? QStringLiteral("Эта концовка открывает главу %1.").arg(nextIteration)
+                : QStringLiteral("Тупик: эта концовка не открывает следующую главу.");
+            PlotNode* endingNode = new PlotNode(
+                endingTitle, QString::fromUtf8(route.detail),
+                QSizeF(endingSize.x(), endingSize.y()), routeColor, false, tooltip);
+            endingNode->setPos(endingPositions[chapter][routeIndex]);
+            scene->addItem(endingNode);
+        }
+    }
+
+    const qreal legendY = height - 33.0;
+    const PlotColor legendColors[] = {
+        kProgressColor, kDeadEndColor, kBestEndingColor, kCostEndingColor
+    };
+    const char* legendLabels[] = {
+        "путь вперёд", "тупик, перезапуск", "лучший финал", "конец с ценой"
+    };
+    for (int i = 0; i < 4; ++i) {
+        const qreal x = left + i * 320.0;
+        QPainterPath swatchPath;
+        swatchPath.addRoundedRect(QRectF(x, legendY, 24, 24), 6, 6);
+        scene->addPath(swatchPath, QPen(legendColors[i].border),
+                       QBrush(legendColors[i].fill));
+        QGraphicsTextItem* label = scene->addText(QString::fromUtf8(legendLabels[i]));
+        label->setDefaultTextColor(QColor("#c8c8c8"));
+        label->setFont(QFont(QStringLiteral("Avenir Next"), 12));
+        label->setPos(x + 34, legendY - 2);
+    }
+
+    scene->setSceneRect(0, 0, width + left, height);
+    chapterTree_->resetTransform();
 }
 
 QWidget* MainWindow::createGameScreen() {
@@ -410,6 +683,9 @@ QWidget* MainWindow::createCastleScreen() {
     QPushButton* backButton = makeButton(QStringLiteral("←  Вернуться к истории"), "back");
     layout->addWidget(backButton, 0, Qt::AlignLeft);
     layout->addWidget(makeLabel(QStringLiteral("Осмотр замка"), "eyebrow"));
+    castleLocationMapLabel_ = makeLabel(QString(), "locationMap");
+    castleLocationMapLabel_->setTextFormat(Qt::RichText);
+    layout->addWidget(castleLocationMapLabel_);
 
     QGridLayout* rooms = new QGridLayout;
     for (int i = 0; i < 4; ++i) {
@@ -446,6 +722,7 @@ QWidget* MainWindow::createCastleScreen() {
 }
 
 void MainWindow::startIteration(int iteration) {
+    currentIteration_ = iteration;
     const bool keepArmor = iteration >= 4 && world_.hasArmor();
     world_.resetPlaythrough();
     if (keepArmor) {
@@ -546,47 +823,14 @@ void MainWindow::renderScene(const Scene& scene) {
     }
     sceneArt_->setText(fromUtf8(book_.loadAscii(scene.ascii)));
     sceneArt_->setVisible(!scene.ascii.empty());
-    const struct {
-        const char* id;
-        const char* title;
-    } route[] = {
-        {"home", "Дом"},
-        {"field", "Поле"},
-        {"forge_trail", "Тропа к кузнице"},
-        {"forge", "Кузница"},
-        {"gates", "Ворота замка"},
-        {"castle", "Замок"},
-        {"stairs", "Лестница"},
-        {"wizard", "Комната колдуна"}
-    };
-    const auto locationLine = [&scene](const char* id, const char* title) {
-        const QString label = QString::fromUtf8(title);
-        if (scene.location == id) {
-            return QStringLiteral("<b style='color:#f0c878'>● %1</b>").arg(label);
-        }
-        return QStringLiteral("○ %1").arg(label);
-    };
-    QString map = locationLine(route[0].id, route[0].title)
-        + QStringLiteral("<br>↓<br>")
-        + locationLine(route[1].id, route[1].title);
-    const bool forgePathVisible = scene.id == "field_paths"
-        || scene.id == "forge_trail" || scene.id == "forge";
-    if (forgePathVisible) {
-        map += QStringLiteral("<br>&nbsp;&nbsp;└→ ")
-            + locationLine(route[2].id, route[2].title)
-            + QStringLiteral("<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└→ ")
-            + locationLine(route[3].id, route[3].title);
+    if (role_ && !scene.location.empty()) {
+        locationMapLabel_->setText(
+            renderLocationMap(scene, role_->getName() == "Герой", currentIteration_));
+        locationMapLabel_->setVisible(true);
+    } else {
+        locationMapLabel_->clear();
+        locationMapLabel_->setVisible(false);
     }
-    map += QStringLiteral("<br>↓<br>")
-        + locationLine(route[4].id, route[4].title)
-        + QStringLiteral("<br>↓<br>")
-        + locationLine(route[5].id, route[5].title)
-        + QStringLiteral("<br>↓<br>")
-        + locationLine(route[6].id, route[6].title)
-        + QStringLiteral("<br>↓<br>")
-        + locationLine(route[7].id, route[7].title);
-    locationMapLabel_->setText(map);
-    locationMapLabel_->setVisible(!scene.location.empty());
     sceneText_->setText(fromUtf8(scene.text));
     updateInventory();
 
@@ -654,6 +898,8 @@ void MainWindow::finishEnding(const std::string& endingId) {
 
 void MainWindow::enterCastleExplore(const std::string& nextSceneId) {
     returnSceneId_ = nextSceneId;
+    castleLocationMapLabel_->setText(
+        renderLocationMap(currentScene_, false, currentIteration_));
     showCastleRoom("basement");
     castleStatus_->setText(world_.orcsGuarding()
                                ? QStringLiteral("Орки уже вызваны.")
@@ -662,6 +908,12 @@ void MainWindow::enterCastleExplore(const std::string& nextSceneId) {
 }
 
 void MainWindow::showCastleRoom(const std::string& roomId) {
+    if (castleLocationMapLabel_ && role_) {
+        Scene mapScene = currentScene_;
+        mapScene.location = "wizard_" + roomId;
+        castleLocationMapLabel_->setText(
+            renderLocationMap(mapScene, false, currentIteration_));
+    }
     castleStatus_->setText(QStringLiteral("Выбери предмет, чтобы осмотреть его."));
     const Scene* room = book_.find(roomId);
     if (room) {
@@ -740,6 +992,7 @@ void MainWindow::inspectCastleObject(const std::string& objectId) {
     if (objectId == "table") {
         castleStatus_->setText(QStringLiteral(
             "Стол завален свитками, чертежами и недопитым чаем. Рядом лежат карты замка."));
+        world_.setHasMap(true);
     } else if (objectId == "books") {
         castleStatus_->setText(QStringLiteral(
             "Книги по боевой магии раскрыты на страницах об осаде."));
@@ -748,12 +1001,14 @@ void MainWindow::inspectCastleObject(const std::string& objectId) {
             "Внизу двора мерцают факелы. У ворот кто-то уже ходит."));
     } else if (objectId == "barrels") {
         castleStatus_->setText(QStringLiteral("Бочки пусты, на одной виден старый герб."));
+        world_.setHasKey(true);
     } else if (objectId == "walls") {
         castleStatus_->setText(QStringLiteral("По каменным стенам стекает вода."));
     } else if (objectId == "cauldrons") {
         castleStatus_->setText(QStringLiteral("В котлах остывает густое зелье."));
     } else if (objectId == "vials") {
         castleStatus_->setText(QStringLiteral("В склянках мерцают странные травы."));
+        world_.setHasPotion(true);
     } else if (objectId == "shelves") {
         castleStatus_->setText(QStringLiteral("Стеллажи уходят под самый потолок."));
     } else if (objectId == "library_books") {
@@ -820,6 +1075,16 @@ void MainWindow::updateInventory() {
     if (world_.orcsGuarding()) {
         items << QStringLiteral("Орки у ворот");
     }
+    if (world_.hasMap()) {
+        items << QStringLiteral("Карта");
+    }
+    if (world_.hasPotion()) {
+        items << QStringLiteral("Зелье");
+    }
+    if (world_.hasKey()) {
+        items << QStringLiteral("Ключ");
+    }
+    items << QStringLiteral("Силы: %1/3").arg(world_.strength());
     inventoryLabel_->setText(QStringLiteral("СОСТОЯНИЕ  ·  %1").arg(items.join("   •   ")));
 }
 

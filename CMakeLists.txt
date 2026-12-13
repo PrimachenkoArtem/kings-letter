@@ -79,4 +79,13 @@ if(BUILD_TESTING)
     target_include_directories(scene_location_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
     target_compile_definitions(scene_location_test PRIVATE GAME_DATA_DIR="${GAME_DATA_DIR}")
     add_test(NAME scene_locations COMMAND scene_location_test)
+
+    add_executable(role_mechanics_test
+        tests/RoleMechanicsTest.cpp
+        src/Hero.cpp
+        src/World.cpp
+    )
+    target_include_directories(role_mechanics_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_compile_definitions(role_mechanics_test PRIVATE GAME_DATA_DIR="${GAME_DATA_DIR}")
+    add_test(NAME role_mechanics COMMAND role_mechanics_test)
 endif()

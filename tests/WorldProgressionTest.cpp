@@ -30,8 +30,8 @@ int main() {
         return 1;
     }
 
-    world.markEndingCompleted("honest_fight");
-    if (!expectIteration(world, 2, "out-of-order honest_fight")) {
+    world.markEndingCompleted("strangle");
+    if (!expectIteration(world, 2, "strangle")) {
         return 1;
     }
     world.markEndingCompleted("wizard_lose");
@@ -39,12 +39,23 @@ int main() {
         return 1;
     }
     world.markEndingCompleted("wizard_win");
-    if (!expectIteration(world, 4, "wizard_win with previously completed honest_fight")) {
+    if (!expectIteration(world, 3, "wizard_win")) {
         return 1;
     }
 
     world.markEndingCompleted("burned");
-    if (!expectIteration(world, 4, "burned")) {
+    world.markEndingCompleted("slain_melee");
+    if (!expectIteration(world, 3, "failed hero endings")) {
+        return 1;
+    }
+    world.markEndingCompleted("honest_fight");
+    if (!expectIteration(world, 4, "honest_fight")) {
+        return 1;
+    }
+    world.markEndingCompleted("no_preparation");
+    world.markEndingCompleted("paranoia");
+    world.markEndingCompleted("too_confident");
+    if (!expectIteration(world, 4, "failed villain endings")) {
         return 1;
     }
     world.markEndingCompleted("orc_bodyguards");
@@ -52,11 +63,19 @@ int main() {
         return 1;
     }
     world.markEndingCompleted("frog_defeat");
-    if (!expectIteration(world, 5, "frog_defeat")) {
+    world.markEndingCompleted("exhausted");
+    world.markEndingCompleted("burned5");
+    world.markEndingCompleted("slain_melee5");
+    if (!expectIteration(world, 5, "failed iteration 5 endings")) {
         return 1;
     }
     world.markEndingCompleted("window_victory");
     if (!expectIteration(world, 6, "window_victory")) {
+        return 1;
+    }
+
+    world.markEndingCompleted("ending_stay");
+    if (!expectIteration(world, 7, "ending_stay")) {
         return 1;
     }
 
@@ -70,6 +89,7 @@ int main() {
     }
 
     World stayWorld;
+    stayWorld.markEndingCompleted("no_chance");
     stayWorld.markEndingCompleted("strangle");
     stayWorld.markEndingCompleted("wizard_win");
     stayWorld.markEndingCompleted("honest_fight");
@@ -81,6 +101,35 @@ int main() {
     }
     if (stayWorld.getBattlePath()) {
         std::cerr << "The stay route should select the peaceful variation.\n";
+        return 1;
+    }
+
+    World repeatedEndingWorld;
+    repeatedEndingWorld.markEndingCompleted("no_chance");
+    repeatedEndingWorld.markEndingCompleted("wizard_win");
+    repeatedEndingWorld.markEndingCompleted("burned");
+    repeatedEndingWorld.markEndingCompleted("burned5");
+    if (!expectIteration(repeatedEndingWorld, 3, "failed chapters do not open the next one")) {
+        return 1;
+    }
+
+    World stateWorld;
+    stateWorld.setHasSword(true);
+    stateWorld.setHasArmor(true);
+    stateWorld.setHasMap(true);
+    stateWorld.setHasPotion(true);
+    stateWorld.setHasKey(true);
+    stateWorld.setOrcsGuarding(true);
+    stateWorld.setTrapsActivated(true);
+    stateWorld.setClosedWindow(true);
+    stateWorld.setBattlePath(false);
+    stateWorld.loseStrength(2);
+    stateWorld.resetPlaythrough();
+    if (stateWorld.hasSword() || stateWorld.hasArmor() || stateWorld.strength() != 3
+        || !stateWorld.hasMap() || !stateWorld.hasPotion() || !stateWorld.hasKey()
+        || !stateWorld.orcsGuarding() || !stateWorld.trapsActivated()
+        || !stateWorld.closedWindow() || stateWorld.getBattlePath()) {
+        std::cerr << "Playthrough reset did not preserve the right long-term state.\n";
         return 1;
     }
 

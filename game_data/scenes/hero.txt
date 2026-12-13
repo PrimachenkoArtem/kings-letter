@@ -37,26 +37,8 @@ type=choice
 title=Поле
 location=field
 ascii=meadow
-text=Осмотревшись, герой замечает боковую тропу к старой кузнице и дорогу,
-text=ведущую прямо к воротам замка.
-actions=to_forge:Пойти по тропе к кузнецу:next=forge_trail
+text=Осмотревшись, герой видит дорогу к воротам замка. Других путей нет.
 actions=to_gate:Продолжить путь к воротам:next=castle_gate
-
-[scene:forge_trail]
-type=narration
-title=Тропа к кузнице
-location=forge_trail
-ascii=meadow
-text=Узкая тропа уходит от поля к кузнице у опушки.
-actions=enter:Подойти к кузнице:next=forge
-
-[scene:forge]
-type=narration
-title=Кузница
-location=forge
-ascii=forge
-text=В кузнице тихо. В этой главе герой осматривает место и возвращается на дорогу.
-actions=return:Вернуться на поле:next=field_paths
 
 [scene:castle_gate]
 type=choice

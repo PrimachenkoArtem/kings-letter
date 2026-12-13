@@ -3,6 +3,7 @@
 [scene:village]
 type=choice
 title=Село
+location=home
 ascii=village
 text=Гонцы привезли письмо короля: колдун ждёт на поле за замком.
 text=Последний раз собраться: меч, мелочь — и в путь.
@@ -12,6 +13,7 @@ actions=gather:Осмотреться:next=gathering_menu
 [scene:gathering_menu]
 type=choice
 title=Двор
+location=home
 ascii=village
 text=У сарая — отцовский меч. У колодца — мешок с мелочью (ровно 50 монет).
 actions=take_sword:Взять меч:next=gathering_menu
@@ -20,21 +22,88 @@ actions=leave_gather:Уйти:next=meadow
 
 [scene:meadow]
 type=choice
-title=Тропа
+title=Поле
+location=field
 ascii=meadow
-text=Ты идёшь к замку. У ворот — орки. Вдали на поле колдун что-то
-text=замышляет, жонглируя молниями.
+text=Ты пересекаешь поле по пути к замку. Осмотрись: в этой главе можно найти
+text=кузницу и подготовить снаряжение к последней битве.
+actions=look:Осмотреться:next=field_paths
+actions=to_gate:Идти к воротам:next=castle_gate
+
+[scene:field_paths]
+type=choice
+title=Поле
+location=field
+ascii=meadow
+text=За деревьями виден дым старой кузницы. Дорога к воротам остаётся открытой.
+actions=to_forge:Пойти к кузнице:next=forge1
+actions=to_gate:Продолжить к воротам:next=castle_gate
+
+[scene:forge1]
+type=narration
+title=Кузница
+location=forge
+ascii=forge
+text=Кузнец точит меч о точильный круг. Ты просишь броню для последней битвы.
+actions=next:Далее:next=forge2
+
+[scene:forge2]
+type=narration
+title=Кузница
+location=forge
+ascii=forge
+text=Кузнец кивает: броня будет готова, если у тебя найдётся 50 монет.
+actions=next:Далее:next=forge3
+
+[scene:forge3]
+type=narration
+title=Кузница
+location=forge
+ascii=forge
+text=Молот стучит у горна. «С тебя 50 монет», — говорит кузнец.
+actions=next:Проверить монеты:next=forge_check
+
+[scene:forge_check]
+type=branch_pouch
+ok_next=forge_pay
+fail_next=forge_broke
+
+[scene:forge_pay]
+type=choice
+title=Кузница — плата
+location=forge
+ascii=forge
+text=Мешок с мелочью как раз на 50 монет.
+actions=pay_armor:Заплатить 50 монет:next=field_paths
+actions=leave_forge:Уйти:next=field_paths
+
+[scene:forge_broke]
+type=choice
+title=Кузница — пустые карманы
+location=forge
+ascii=forge
+text=Без монет кузнец не может выдать броню.
+actions=leave_forge:Уйти:next=field_paths
+
+[scene:castle_gate]
+type=choice
+title=Ворота замка
+location=gates
+ascii=gate_orcs
+text=У ворот дежурят орки. Осмотрись или попробуй пройти силой.
 actions=fight:Драться с орками:next=fight_orcs
 actions=look:Осмотреться:next=meet_frog
 
 [scene:fight_orcs]
 type=gate_equipment
+location=gates
 ok_next=orcs_defeated
 fail_ending=frog_defeat
 
 [scene:orcs_defeated]
 type=narration
 title=Победа над орками
+location=gates
 ascii=armor
 text=Ты справляешься с орками, но битва измотала тебя. Ты еле держишься
 text=на ногах, пот градом, руки дрожат.
@@ -43,6 +112,7 @@ actions=next:Идти дальше:next=exhausted_path
 [scene:exhausted_path]
 type=narration
 title=Дорога к башне
+location=gates
 ascii=corridor
 text=Ты едва бредёшь по коридору. Факелы плывут перед глазами —
 text=но колдун уже на поле, ждать он не будет.
@@ -51,30 +121,44 @@ actions=next:Идти дальше:next=castle
 [scene:meet_frog]
 type=narration
 title=Камень у стены
+location=frog
 ascii=meadow
-text=Ты осматриваешься и замечаешь жабу на камне. Она смотрит на тебя
+text=Ты осматриваешься и замечаешь Элеонору, принцессу-жабу, на камне.
+text=Она смотрит на тебя
 text=и молча указывает копытом на окно сбоку замка.
 actions=next:Идти к окну:next=window_entry
 
 [scene:window_entry]
 type=narration
 title=Окно
+location=gates
 ascii=castle
 text=Ты залезаешь через окно в библиотеку. Вырубаешь охранников
 text=со спины и поднимаешься наверх к колдуну.
 actions=next:Войти в замок:next=castle
 
 [scene:castle]
-type=narration
-title=Внутри замка
+type=choice
+title=Замок
+location=castle
 ascii=castle
-text=Коридоры пусты — охранники лежат без чувств. Впереди лестница
-text=к кабинету на втором этаже.
-actions=next:Идти дальше:next=corridor
+text=Коридоры пусты: охранники лежат без чувств. Боковые комнаты закрыты.
+text=Можно осмотреть замок и подняться к кабинету колдуна.
+actions=look:Осмотреться:next=castle_inspect
+actions=stairs:Подняться по лестнице:next=corridor
+
+[scene:castle_inspect]
+type=narration
+title=Замок
+location=castle
+ascii=castle
+text=В коридоре нет охраны. Впереди лестница на второй этаж.
+actions=stairs:Подняться по лестнице:next=corridor
 
 [scene:corridor]
 type=narration
 title=Коридор
+location=castle
 ascii=corridor
 text=Длинный коридор с факелами. Где-то внизу — грохот битвы: герой
 text=уже сражается с орками у ворот.
@@ -83,19 +167,30 @@ actions=next:Идти дальше:next=stairs
 [scene:stairs]
 type=narration
 title=Лестница
+location=stairs
 ascii=stairs
 text=Винтовая лестница наверх. Дверь кабинета приоткрыта —
 text=колдун не ждал гостей.
 actions=next:Идти дальше:next=wizard_room_fresh
 
 [scene:wizard_room_fresh]
+type=choice
+title=Комната колдуна
+location=wizard
+ascii=wizard
+text=Колдун готовится к решающему бою. Герой должен атаковать.
+actions=attack:Атаковать:next=wizard_attack
+
+[scene:wizard_attack]
 type=gate_armor
+location=wizard
 fail_ending=burned
 ok_next=battle_field
 
 [scene:battle_field]
 type=narration
 title=Поле битвы
+location=wizard
 ascii=wizard
 text=Колдун выходит навстречу. Битва начинается: он кружит посохом,
 text=и воздух наполняется треском разрядов.
@@ -104,47 +199,54 @@ actions=next:Начать бой:next=battle_round1
 [scene:battle_round1]
 type=choice
 title=Раунд 1
+location=wizard
 ascii=wizard
 text=Колдун замахивается, в руках вспыхивает огонь.
 actions=atk1:Атаковать:next=battle_round2
-actions=parry1:Парировать:ending=ending_defeat
+actions=parry1:Парировать:next=battle_round2
 
 [scene:battle_round2]
 type=choice
 title=Раунд 2
+location=wizard
 ascii=wizard
 text=Колдун призывает водяной вихрь — волна несётся на тебя.
-actions=atk2:Атаковать:ending=ending_defeat
+actions=atk2:Атаковать:next=battle_round3
 actions=parry2:Парировать:next=battle_round3
 
 [scene:battle_round3]
 type=choice
 title=Раунд 3
+location=wizard
 ascii=wizard
 text=Колдун заряжает молнию — небо над полем чернеет.
-actions=atk3:Атаковать:ending=ending_defeat
+actions=atk3:Атаковать:next=battle_round4
 actions=parry3:Парировать:next=battle_round4
 
 [scene:battle_round4]
 type=choice
 title=Раунд 4
+location=wizard
 ascii=wizard
 text=Колдун поднимает камни из земли — они летят как снаряды.
 actions=atk4:Атаковать:next=battle_round5
-actions=parry4:Парировать:ending=ending_defeat
+actions=parry4:Парировать:next=battle_round5
 
 [scene:battle_round5]
 type=choice
 title=Раунд 5
+location=wizard
 ascii=wizard
 text=Колдун создаёт вихрь ветра — последний, решающий.
-actions=atk5:Атаковать:ending=ending_defeat
+actions=atk5:Атаковать:next=final_blow7
 actions=parry5:Парировать:next=final_blow7
 
 [scene:final_blow7]
 type=narration
 title=Последний удар
+location=wizard
 ascii=armor
-text=Колдун пятится к заборчику. Он указывает на жабу у камня —
+text=Колдун пятится к заборчику. Он указывает на Элеонору у камня —
 text=на её спине мерцает кристалл. Время последнего удара.
-actions=next:Ударить по кристаллу:ending=ending_victory
+actions=crystal:Разбить кристалл на спине Элеоноры:ending=ending_victory
+actions=kill:Добить Мордреда:ending=ending_mordred_killed

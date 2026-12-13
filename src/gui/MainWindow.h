@@ -13,9 +13,8 @@
 
 class QLabel;
 class QGridLayout;
+class QGraphicsView;
 class QStackedWidget;
-class QTreeWidget;
-class QTreeWidgetItem;
 class QVBoxLayout;
 class QWidget;
 
@@ -29,12 +28,13 @@ private:
     std::unique_ptr<IPlayableRole> role_;
     Scene currentScene_;
     std::string returnSceneId_;
+    int currentIteration_;
     QStackedWidget* screens_;
     QWidget* mainMenu_;
     QWidget* chapterMap_;
     QWidget* gameScreen_;
     QWidget* castleScreen_;
-    QTreeWidget* chapterTree_;
+    QGraphicsView* chapterTree_;
     QLabel* progressLabel_;
     QLabel* sceneContextLabel_;
     QLabel* sceneTitle_;
@@ -47,14 +47,13 @@ private:
     QLabel* castleTitle_;
     QLabel* castleText_;
     QLabel* castleStatus_;
+    QLabel* castleLocationMapLabel_;
     QGridLayout* castleActionLayout_;
     QVBoxLayout* actionLayout_;
 
     QWidget* createMainMenu();
     QWidget* createChapterMap();
     void rebuildChapterTree();
-    QTreeWidgetItem* addChapterTreeItem(QTreeWidgetItem* parent, int iteration,
-                                        bool battlePath);
     QWidget* createGameScreen();
     QWidget* createCastleScreen();
     void startIteration(int iteration);

@@ -3,6 +3,7 @@
 [scene:village]
 type=choice
 title=Село
+location=home
 ascii=village
 text=Гонцы привезли письмо короля: колдун в замке, путь один.
 text=Соберись: меч, мелочь — и вперёд.
@@ -12,6 +13,7 @@ actions=gather:Осмотреться:next=gathering_menu
 [scene:gathering_menu]
 type=choice
 title=Двор
+location=home
 ascii=village
 text=У сарая — отцовский меч. У колодца — мешок с мелочью (ровно 50 монет).
 actions=take_sword:Взять меч:next=gathering_menu
@@ -19,27 +21,99 @@ actions=take_pouch:Взять мешок с мелочью (50 монет):next=
 actions=leave_gather:Уйти:next=meadow
 
 [scene:meadow]
-type=narration
-title=Тропа
+type=choice
+title=Поле
+location=field
 ascii=meadow
-text=Ты идёшь к замку. У ворот — орки. Дорога одна: через них.
-actions=next:Идти дальше:next=castle_gate
+text=Ты идёшь к замку. Осмотрись: в этой главе можно найти кузницу,
+text=но у ворот всё равно придётся пробираться через орков.
+actions=look:Осмотреться:next=field_paths
+actions=to_gate:Идти к воротам:next=castle_gate
+
+[scene:field_paths]
+type=choice
+title=Поле
+location=field
+ascii=meadow
+text=За деревьями видна старая кузница. Основная дорога ведёт к воротам,
+text=где дежурят орки.
+actions=to_forge:Пойти к кузнице:next=forge1
+actions=to_gate:Продолжить к воротам:next=castle_gate
+
+[scene:forge1]
+type=narration
+title=Кузница
+location=forge
+ascii=forge
+text=Кузнец точит меч о точильный круг. Ты просишь броню для пути через орков.
+actions=next:Далее:next=forge2
+
+[scene:forge2]
+type=narration
+title=Кузница
+location=forge
+ascii=forge
+text=Кузнец обещает броню за 50 монет.
+actions=next:Далее:next=forge3
+
+[scene:forge3]
+type=narration
+title=Кузница
+location=forge
+ascii=forge
+text=Молот стучит у горна. «С тебя 50 монет», — говорит кузнец.
+actions=next:Проверить монеты:next=forge_check
+
+[scene:forge_check]
+type=branch_pouch
+ok_next=forge_pay
+fail_next=forge_broke
+
+[scene:forge_pay]
+type=choice
+title=Кузница — плата
+location=forge
+ascii=forge
+text=Мешок с мелочью как раз на 50 монет.
+actions=pay_armor:Заплатить 50 монет:next=field_paths
+actions=leave_forge:Уйти:next=field_paths
+
+[scene:forge_broke]
+type=choice
+title=Кузница — пустые карманы
+location=forge
+ascii=forge
+text=Без монет кузнец не может выдать броню.
+actions=leave_forge:Уйти:next=field_paths
 
 [scene:castle_gate]
 type=choice
 title=Ворота замка
+location=gates
 ascii=gate_orcs
 text=Двух огромных орков у ворот не обойти. Приходится драться.
 actions=fight:Драться:next=fight_orcs
+actions=look:Осмотреться:next=meet_frog
+
+[scene:meet_frog]
+type=narration
+title=Камень у стены
+location=frog
+ascii=meadow
+text=У стены сидит Элеонора, принцесса-жаба. Она указывает на орков:
+text=другой дороги во двор нет.
+actions=back:Вернуться к воротам:next=castle_gate
 
 [scene:fight_orcs]
 type=gate_equipment
+location=gates
 ok_next=orcs_defeated
 fail_ending=frog_defeat
 
 [scene:orcs_defeated]
 type=narration
 title=Победа над орками
+location=gates
 ascii=armor
 text=Ты справляешься с орками, но битва измотала тебя. Ты еле держишься
 text=на ногах, пот градом, руки дрожат.
@@ -48,22 +122,34 @@ actions=next:Идти дальше:next=exhausted_path
 [scene:exhausted_path]
 type=narration
 title=Дорога к башне
+location=gates
 ascii=corridor
 text=Ты едва бредёшь по коридору. Факелы плывут перед глазами,
 text=каждый шаг даётся с трудом.
 actions=next:Идти дальше:next=castle
 
 [scene:castle]
-type=narration
+type=choice
 title=Замок
+location=castle
 ascii=castle
 text=Ты поднимаешься по винтовой лестнице. Силы покидают тебя
-text=с каждым пролётом.
-actions=next:Идти дальше:next=corridor
+text=с каждым пролётом. Боковые комнаты закрыты.
+actions=look:Осмотреться:next=castle_inspect
+actions=stairs:Подняться к колдуну:next=corridor
+
+[scene:castle_inspect]
+type=narration
+title=Замок
+location=castle
+ascii=castle
+text=Впереди винтовая лестница на второй этаж. Двери комнат закрыты.
+actions=stairs:Подняться к колдуну:next=corridor
 
 [scene:corridor]
 type=narration
 title=Коридор
+location=castle
 ascii=corridor
 text=Длинный коридор. Стены давят, воздух густой.
 actions=next:Идти дальше:next=stairs
@@ -71,6 +157,7 @@ actions=next:Идти дальше:next=stairs
 [scene:stairs]
 type=narration
 title=Лестница
+location=stairs
 ascii=stairs
 text=Последний пролёт. Наверху — кабинет колдуна. Ты почти падаешь.
 actions=next:Идти дальше:next=wizard_room_captured
@@ -78,6 +165,7 @@ actions=next:Идти дальше:next=wizard_room_captured
 [scene:wizard_room_captured]
 type=narration
 title=Кабинет колдуна
+location=wizard
 ascii=wizard
 text=Ты едва держишься на ногах после пути и боя с орками. Колдун сидит за столом.
 text=Герой всё равно должен атаковать.
@@ -86,6 +174,7 @@ actions=attack:Атаковать:next=exhausted_attack
 [scene:exhausted_attack]
 type=narration
 title=Атака
+location=wizard
 ascii=wizard
 text=Ты бросаешься на колдуна, но усталость берёт верх. Колдун легко уклоняется
 text=и оглушает тебя.
@@ -94,6 +183,7 @@ actions=next:Очнуться:next=wake_up
 [scene:wake_up]
 type=narration
 title=Кабинет колдуна
+location=wizard
 ascii=wizard
 text=Ты приходишь в себя связанным на стуле. Колдун сидит напротив с чашкой чая.
 text=Вы начинаете говорить о королевском приказе, золоте и недоразумении.
@@ -102,6 +192,7 @@ actions=next:Выслушать колдуна:next=wizard_dialogue
 [scene:wizard_dialogue]
 type=choice
 title=Разговор с колдуном
+location=wizard
 ascii=wizard
 text=После долгого разговора остаётся выбор: поверить колдуну или попытаться его предать.
 actions=befriend:Подружиться и сказать правду:next=tell_truth
@@ -110,6 +201,7 @@ actions=betray:Предать и солгать:next=lie
 [scene:tell_truth]
 type=narration
 title=Дружба
+location=wizard
 ascii=wizard
 text=«Гонцы короля говорили, что это всё недоразумение». Колдун кивает.
 text=Вы решаете больше не быть врагами.
@@ -118,6 +210,7 @@ actions=next:Заключить мир:ending=ending_friendship
 [scene:lie]
 type=narration
 title=Предательство
+location=wizard
 ascii=wizard
 text=Ты притворяешься, что поверил колдуну. Он замечает обман и щёлкает пальцами —
 text=верёвки спадают. «Ну что ж, гость».
@@ -126,6 +219,7 @@ actions=next:Попытаться сбежать:next=attack_again
 [scene:attack_again]
 type=narration
 title=Кабинет колдуна
+location=wizard
 ascii=wizard
 text=Ты бросаешься вперёд — но колдун лишь поднимает руку. Волна магии
 text=отбрасывает тебя через всю комнату, в темноту подвала.
