@@ -29,6 +29,7 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
+#include <cmath>
 #include <functional>
 #include <utility>
 #include <vector>
@@ -74,13 +75,10 @@ const PlotEnding kPlotEndings[][5] = {
 
 const int kPlotEndingCounts[] = {3, 3, 3, 4, 5, 2, 5};
 
-const qreal kChapterCardWidth = 196.0;
-const qreal kChapterCardHeight = 76.0;
-const qreal kEndingCardHeight = 68.0;
-const qreal kChapterColumnGap = 226.0;
-const qreal kChapterRowY = 62.0;
-const qreal kEndingStartY = 190.0;
-const qreal kEndingRowGap = 82.0;
+const qreal kPlotCardWidth = 188.0;
+const qreal kPlotCardHeight = 76.0;
+const qreal kPlotCardGap = 18.0;
+const qreal kPlotRowY = 182.0;
 
 struct PlotColor {
     QColor fill;
@@ -185,30 +183,46 @@ private:
     std::function<void()> onClick_;
 };
 
-void addArrow(QGraphicsScene* scene, const QPointF& from, const QPointF& to,
-              const QColor& color, bool horizontalElbow = false) {
-    QPainterPath path(from);
-    if (horizontalElbow) {
-        const qreal elbowX = (from.x() + to.x()) / 2.0;
-        path.lineTo(elbowX, from.y());
-        path.lineTo(elbowX, to.y());
+void addRoutedArrow(QGraphicsScene* scene, const std::vector<QPointF>& points,
+                    const QColor& color) {
+    if (points.size() < 2) {
+        return;
     }
-    path.lineTo(to);
+
+    QPainterPath path(points.front());
+    for (std::size_t i = 1; i < points.size(); ++i) {
+        path.lineTo(points[i]);
+    }
     QGraphicsPathItem* line = scene->addPath(path, QPen(color, 2.2, Qt::SolidLine,
                                                          Qt::RoundCap, Qt::RoundJoin));
     line->setZValue(-1);
-    const QPointF direction = from.y() == to.y() ? QPointF(-1, 0) : QPointF(0, -1);
+    const QPointF to = points.back();
+    QPointF direction;
+    for (std::size_t i = points.size() - 1; i > 0; --i) {
+        const QPointF segment = points[i] - points[i - 1];
+        const qreal length = std::sqrt(segment.x() * segment.x()
+                                       + segment.y() * segment.y());
+        if (length > 0.0) {
+            direction = segment / length;
+            break;
+        }
+    }
     const QPointF normal(-direction.y(), direction.x());
-    const QPointF base = to + direction * 11.0;
+    const QPointF base = to - direction * 11.0;
     QPolygonF head;
     head << to << base + normal * 5.0 << base - normal * 5.0;
-    QGraphicsPathItem* arrow = scene->addPath(QPainterPath());
     QPainterPath headPath;
     headPath.addPolygon(head);
-    arrow->setPath(headPath);
+    headPath.closeSubpath();
+    QGraphicsPathItem* arrow = scene->addPath(headPath);
     arrow->setPen(Qt::NoPen);
     arrow->setBrush(color);
     arrow->setZValue(-1);
+}
+
+void addArrow(QGraphicsScene* scene, const QPointF& from, const QPointF& to,
+              const QColor& color) {
+    addRoutedArrow(scene, {from, to}, color);
 }
 
 QString fromUtf8(const std::string& value) {
@@ -428,7 +442,7 @@ QWidget* MainWindow::createChapterMap() {
     layout->addWidget(backButton, 0, Qt::AlignLeft);
     layout->addWidget(makeLabel(QStringLiteral("Дерево сюжета"), "sectionTitle"));
     layout->addWidget(makeLabel(
-        QStringLiteral("Главы идут слева направо. Концовки показаны под каждой главой; нажмите на открытую главу, чтобы начать."),
+        QStringLiteral("Все главы и концовки расположены в одну линию. Прокручивайте её по горизонтали; нажмите на открытую главу или финальный путь."),
         "muted"));
 
     chapterTree_ = new QGraphicsView;
@@ -436,7 +450,9 @@ QWidget* MainWindow::createChapterMap() {
     chapterTree_->setRenderHint(QPainter::Antialiasing);
     chapterTree_->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     chapterTree_->setDragMode(QGraphicsView::ScrollHandDrag);
-    chapterTree_->setMinimumHeight(420);
+    chapterTree_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    chapterTree_->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    chapterTree_->setMinimumHeight(340);
     chapterTree_->setFrameShape(QFrame::NoFrame);
     chapterTree_->setStyleSheet(QStringLiteral(
         "QGraphicsView { background: #171717; border: 1px solid #343434; "
@@ -462,20 +478,34 @@ void MainWindow::rebuildChapterTree() {
     scene->clear();
 
     const char* chapterTitles[] = {
-        "1 Герой", "2 Колдун", "3 Герой", "4 Колдун",
-        "5 Герой", "6 Колдун", "7 Финал"
+        "Глава 1", "Глава 2", "Глава 3", "Глава 4",
+        "Глава 5", "Глава 6", "Глава 7"
     };
     const char* chapterDetails[] = {
-        "письмо", "ловушки", "броня", "орки", "окно", "выбор",
-        world_.getBattlePath() ? "7А · битва" : "7Б · чай"
+        "Герой · письмо", "Колдун · ловушки", "Герой · броня", "Колдун · орки",
+        "Герой · окно", "Колдун · выбор", "Финал · 7А или 7Б"
     };
     const qreal left = 30.0;
-    const qreal width = 7 * kChapterColumnGap;
-    const qreal height = 690.0;
+    const qreal rowY = kPlotRowY;
+    const qreal branchY = rowY + kPlotCardHeight + 62.0;
+    const qreal finalBranchY = branchY + 36.0;
+    const qreal centerY = rowY + kPlotCardHeight / 2.0;
+    const qreal height = 470.0;
+    const QSizeF cardSize(kPlotCardWidth, kPlotCardHeight);
+
+    struct EndingLayout {
+        int chapter;
+        int routeIndex;
+        QPointF position;
+    };
+
     QPointF chapterPositions[7];
-    QPointF endingPositions[7][5];
-    const QPointF chapterSize(kChapterCardWidth, kChapterCardHeight);
-    const QPointF endingSize(kChapterCardWidth, kEndingCardHeight);
+    std::vector<EndingLayout> endingLayouts;
+    std::vector<QPointF> finalBattlePositions;
+    std::vector<QPointF> finalPeacefulPositions;
+    QPointF finalBattlePosition;
+    QPointF finalPeacefulPosition;
+    qreal cursorX = left;
     const bool chapterUnlocked[7] = {
         world_.unlockedIteration() >= 1, world_.unlockedIteration() >= 2,
         world_.unlockedIteration() >= 3, world_.unlockedIteration() >= 4,
@@ -483,106 +513,227 @@ void MainWindow::rebuildChapterTree() {
         world_.unlockedIteration() >= 7
     };
 
-    for (int chapter = 0; chapter < 7; ++chapter) {
-        const qreal x = left + chapter * kChapterColumnGap;
-        chapterPositions[chapter] = QPointF(x, kChapterRowY);
-        for (int route = 0; route < kPlotEndingCounts[chapter]; ++route) {
-            endingPositions[chapter][route] =
-                QPointF(x, kEndingStartY + route * kEndingRowGap);
+    const auto addChapterNode = [this, scene, &chapterTitles, &chapterDetails,
+                                 &chapterUnlocked, cardSize]
+        (int chapter, const QPointF& position) {
+            const int iteration = chapter + 1;
+            const bool unlocked = chapterUnlocked[chapter];
+            const bool battlePath = world_.getBattlePath();
+            const PlotColor color = unlocked ? kProgressColor : kLockedChapterColor;
+            PlotNode* node = new PlotNode(
+                QString::fromUtf8(chapterTitles[chapter]),
+                QString::fromUtf8(chapterDetails[chapter]), cardSize, color, unlocked,
+                unlocked ? QStringLiteral("Нажмите, чтобы начать главу %1.").arg(iteration)
+                         : QStringLiteral("Глава закрыта: сначала завершите предыдущую главу."),
+                [this, iteration, battlePath]() {
+                    if (iteration == 7) {
+                        world_.setBattlePath(battlePath);
+                    }
+                    startIteration(iteration);
+                });
+            node->setPos(position);
+            scene->addItem(node);
+        };
+
+    const auto endingColor = [](const PlotEnding& route, int chapter) {
+        if (World::nextIterationForEnding(route.id) == chapter + 2) {
+            return kProgressColor;
         }
-    }
-
-    for (int chapter = 0; chapter < 7; ++chapter) {
-        const QPointF position = chapterPositions[chapter];
-        const QPointF cardBottom(position.x() + kChapterCardWidth / 2.0,
-                                 position.y() + kChapterCardHeight);
-        const qreal railX = position.x() - 12.0;
-        const qreal railTop = cardBottom.y() + 14.0;
-        const qreal railBottom = endingPositions[chapter][kPlotEndingCounts[chapter] - 1].y()
-                                 + kEndingCardHeight / 2.0;
-        QPainterPath branch(cardBottom);
-        branch.lineTo(cardBottom.x(), railTop);
-        branch.lineTo(railX, railTop);
-        branch.lineTo(railX, railBottom);
-        scene->addPath(branch, QPen(QColor("#777777"), 1.6));
-
-        for (int routeIndex = 0; routeIndex < kPlotEndingCounts[chapter]; ++routeIndex) {
-            const PlotEnding& route = kPlotEndings[chapter][routeIndex];
-            const QPointF endingPosition = endingPositions[chapter][routeIndex];
-            const QPointF routeCenter(endingPosition.x(),
-                                      endingPosition.y() + kEndingCardHeight / 2.0);
-            scene->addLine(railX, routeCenter.y(), endingPosition.x(), routeCenter.y(),
-                           QPen(QColor("#777777"), 1.6));
-
-            const int nextIteration = World::nextIterationForEnding(route.id);
-            if (nextIteration == chapter + 2 && nextIteration <= 7) {
-                const QPointF nextChapter = chapterPositions[nextIteration - 1];
-                const QPointF from(endingPosition.x() + kChapterCardWidth, routeCenter.y());
-                const QPointF to(nextChapter.x(), nextChapter.y() + kChapterCardHeight / 2.0);
-                addArrow(scene, from, to, kProgressColor.border, true);
-            }
+        if (std::string(route.id) == "ending_friendship") {
+            return kBestEndingColor;
         }
-    }
-
-    for (int chapter = 0; chapter < 7; ++chapter) {
-        const bool unlocked = chapterUnlocked[chapter];
-        const bool selectedBattlePath = world_.getBattlePath();
-        const PlotColor color = unlocked ? kProgressColor : kLockedChapterColor;
-        const QString title = QString::fromUtf8(chapterTitles[chapter]);
-        const QString detail = QString::fromUtf8(chapterDetails[chapter]);
-        const int iteration = chapter + 1;
-        PlotNode* chapterNode = new PlotNode(
-            title, detail, QSizeF(chapterSize.x(), chapterSize.y()), color, unlocked,
-            unlocked ? QStringLiteral("Нажмите, чтобы начать главу %1.").arg(iteration)
-                     : QStringLiteral("Глава закрыта: сначала завершите предыдущую главу."),
-            [this, iteration, selectedBattlePath]() {
-                if (iteration == 7) {
-                    world_.setBattlePath(selectedBattlePath);
-                }
-                startIteration(iteration);
-            });
-        chapterNode->setPos(chapterPositions[chapter]);
-        scene->addItem(chapterNode);
-
-        for (int routeIndex = 0; routeIndex < kPlotEndingCounts[chapter]; ++routeIndex) {
-            const PlotEnding& route = kPlotEndings[chapter][routeIndex];
-            const int nextIteration = World::nextIterationForEnding(route.id);
-            const bool opensNext = nextIteration == iteration + 1;
-            const bool completed = world_.isEndingCompleted(route.id);
-            PlotColor routeColor = kDeadEndColor;
-            if (opensNext) {
-                routeColor = kProgressColor;
-            } else if (std::string(route.id) == "ending_friendship") {
-                routeColor = kBestEndingColor;
-            } else if (std::string(route.id) == "ending_victory"
-                       || std::string(route.id) == "ending_dungeon") {
-                routeColor = kCostEndingColor;
-            }
-
-            QString endingTitle = QString::fromUtf8(route.title);
-            if (completed) {
-                endingTitle.prepend(QStringLiteral("✓ "));
+        if (std::string(route.id) == "ending_victory"
+            || std::string(route.id) == "ending_dungeon") {
+            return kCostEndingColor;
+        }
+        return kDeadEndColor;
+    };
+    const auto addEndingNode = [this, scene, cardSize, &endingColor]
+        (const PlotEnding& route, int chapter, const QPointF& position) {
+            const bool opensNext =
+                World::nextIterationForEnding(route.id) == chapter + 2;
+            QString title = QString::fromUtf8(route.title);
+            if (world_.isEndingCompleted(route.id)) {
+                title.prepend(QStringLiteral("✓ "));
             }
             const QString tooltip = opensNext
-                ? QStringLiteral("Эта концовка открывает главу %1.").arg(nextIteration)
+                ? QStringLiteral("Эта концовка открывает главу %1.").arg(chapter + 2)
                 : QStringLiteral("Тупик: эта концовка не открывает следующую главу.");
-            PlotNode* endingNode = new PlotNode(
-                endingTitle, QString::fromUtf8(route.detail),
-                QSizeF(endingSize.x(), endingSize.y()), routeColor, false, tooltip);
-            endingNode->setPos(endingPositions[chapter][routeIndex]);
-            scene->addItem(endingNode);
+            PlotNode* node = new PlotNode(title, QString::fromUtf8(route.detail),
+                                          cardSize, endingColor(route, chapter),
+                                          false, tooltip);
+            node->setPos(position);
+            scene->addItem(node);
+        };
+
+    for (int chapter = 0; chapter < 6; ++chapter) {
+        chapterPositions[chapter] = QPointF(cursorX, rowY);
+        addChapterNode(chapter, chapterPositions[chapter]);
+        cursorX += kPlotCardWidth + kPlotCardGap;
+
+        std::vector<int> routeOrder;
+        for (int i = 0; i < kPlotEndingCounts[chapter]; ++i) {
+            if (World::nextIterationForEnding(kPlotEndings[chapter][i].id)
+                != chapter + 2) {
+                routeOrder.push_back(i);
+            }
+        }
+        for (int i = 0; i < kPlotEndingCounts[chapter]; ++i) {
+            if (World::nextIterationForEnding(kPlotEndings[chapter][i].id)
+                == chapter + 2) {
+                routeOrder.push_back(i);
+            }
+        }
+
+        for (std::size_t i = 0; i < routeOrder.size(); ++i) {
+            const int routeIndex = routeOrder[i];
+            const QPointF position(cursorX, rowY);
+            endingLayouts.push_back(EndingLayout{chapter, routeIndex, position});
+            addEndingNode(kPlotEndings[chapter][routeIndex], chapter + 1, position);
+            cursorX += kPlotCardWidth + kPlotCardGap;
         }
     }
 
-    const qreal legendY = height - 33.0;
+    chapterPositions[6] = QPointF(cursorX, rowY);
+    addChapterNode(6, chapterPositions[6]);
+    cursorX += kPlotCardWidth + kPlotCardGap;
+
+    const bool finalUnlocked = chapterUnlocked[6];
+    PlotNode* battleNode = new PlotNode(
+        QStringLiteral("7А"), QStringLiteral("битва"), cardSize,
+        finalUnlocked ? kProgressColor : kLockedChapterColor, finalUnlocked,
+        finalUnlocked ? QStringLiteral("Начать финал: битва.")
+                      : QStringLiteral("Глава закрыта: сначала завершите предыдущую главу."),
+        [this]() {
+            world_.setBattlePath(true);
+            startIteration(7);
+        });
+    finalBattlePosition = QPointF(cursorX, rowY);
+    battleNode->setPos(finalBattlePosition);
+    scene->addItem(battleNode);
+    cursorX += kPlotCardWidth + kPlotCardGap;
+
+    const int battleEndingIndices[] = {4, 1, 0};
+    for (std::size_t i = 0; i < sizeof(battleEndingIndices) / sizeof(battleEndingIndices[0]); ++i) {
+        const int routeIndex = battleEndingIndices[i];
+        const QPointF position(cursorX, rowY);
+        finalBattlePositions.push_back(position);
+        endingLayouts.push_back(EndingLayout{6, routeIndex, position});
+        addEndingNode(kPlotEndings[6][routeIndex], 7, position);
+        cursorX += kPlotCardWidth + kPlotCardGap;
+    }
+
+    PlotNode* peacefulNode = new PlotNode(
+        QStringLiteral("7Б"), QStringLiteral("чай"), cardSize,
+        finalUnlocked ? kProgressColor : kLockedChapterColor, finalUnlocked,
+        finalUnlocked ? QStringLiteral("Начать финал: мирный путь.")
+                      : QStringLiteral("Глава закрыта: сначала завершите предыдущую главу."),
+        [this]() {
+            world_.setBattlePath(false);
+            startIteration(7);
+        });
+    finalPeacefulPosition = QPointF(cursorX, rowY);
+    peacefulNode->setPos(finalPeacefulPosition);
+    scene->addItem(peacefulNode);
+    cursorX += kPlotCardWidth + kPlotCardGap;
+
+    const int peacefulEndingIndices[] = {3, 2};
+    for (std::size_t i = 0; i < sizeof(peacefulEndingIndices) / sizeof(peacefulEndingIndices[0]); ++i) {
+        const int routeIndex = peacefulEndingIndices[i];
+        const QPointF position(cursorX, rowY);
+        finalPeacefulPositions.push_back(position);
+        endingLayouts.push_back(EndingLayout{6, routeIndex, position});
+        addEndingNode(kPlotEndings[6][routeIndex], 7, position);
+        cursorX += kPlotCardWidth + kPlotCardGap;
+    }
+
+    const QColor branchColor("#777777");
+    for (int chapter = 0; chapter < 6; ++chapter) {
+        std::vector<QPointF> positions;
+        for (std::size_t i = 0; i < endingLayouts.size(); ++i) {
+            if (endingLayouts[i].chapter == chapter) {
+                positions.push_back(endingLayouts[i].position);
+            }
+        }
+        const QPointF chapterPosition = chapterPositions[chapter];
+        const QPointF source(chapterPosition.x() + kPlotCardWidth / 2.0,
+                             chapterPosition.y() + kPlotCardHeight);
+        for (std::size_t i = 0; i < positions.size(); ++i) {
+            const QPointF target(positions[i].x() + kPlotCardWidth / 2.0,
+                                 positions[i].y() + kPlotCardHeight);
+            addRoutedArrow(scene,
+                           {source, QPointF(source.x(), branchY),
+                            QPointF(target.x(), branchY), target},
+                           branchColor);
+        }
+    }
+
+    const QPointF finalSource(chapterPositions[6].x() + kPlotCardWidth / 2.0,
+                              chapterPositions[6].y() + kPlotCardHeight);
+    for (std::size_t i = 0; i < 2; ++i) {
+        const QPointF target = i == 0 ? finalBattlePosition : finalPeacefulPosition;
+        addRoutedArrow(scene,
+                       {finalSource, QPointF(finalSource.x(), branchY),
+                        QPointF(target.x() + kPlotCardWidth / 2.0, branchY),
+                        QPointF(target.x() + kPlotCardWidth / 2.0,
+                                target.y() + kPlotCardHeight)},
+                       branchColor);
+    }
+
+    const QPointF battleSource(finalBattlePosition.x() + kPlotCardWidth / 2.0,
+                               finalBattlePosition.y() + kPlotCardHeight);
+    for (std::size_t i = 0; i < finalBattlePositions.size(); ++i) {
+        const QPointF target(finalBattlePositions[i].x() + kPlotCardWidth / 2.0,
+                             finalBattlePositions[i].y() + kPlotCardHeight);
+        addRoutedArrow(scene,
+                       {battleSource, QPointF(battleSource.x(), finalBranchY),
+                        QPointF(target.x(), finalBranchY), target},
+                       branchColor);
+    }
+
+    const QPointF peacefulSource(finalPeacefulPosition.x() + kPlotCardWidth / 2.0,
+                                finalPeacefulPosition.y() + kPlotCardHeight);
+    for (std::size_t i = 0; i < finalPeacefulPositions.size(); ++i) {
+        const QPointF target(finalPeacefulPositions[i].x() + kPlotCardWidth / 2.0,
+                             finalPeacefulPositions[i].y() + kPlotCardHeight);
+        addRoutedArrow(scene,
+                       {peacefulSource, QPointF(peacefulSource.x(), finalBranchY),
+                        QPointF(target.x(), finalBranchY), target},
+                       branchColor);
+    }
+
+    for (std::size_t i = 0; i < endingLayouts.size(); ++i) {
+        const EndingLayout& ending = endingLayouts[i];
+        const PlotEnding& route = kPlotEndings[ending.chapter][ending.routeIndex];
+        const int nextIteration = World::nextIterationForEnding(route.id);
+        if (nextIteration != ending.chapter + 2 || nextIteration > 7) {
+            continue;
+        }
+        const QPointF nextChapter = chapterPositions[nextIteration - 1];
+        const QPointF from(ending.position.x() + kPlotCardWidth, centerY);
+        const QPointF to(nextChapter.x(), centerY);
+        if (std::string(route.id) == "ending_stay") {
+            const qreal upperLane = rowY - 28.0;
+            addRoutedArrow(scene,
+                           {from, QPointF(from.x() + 10.0, upperLane),
+                            QPointF(to.x() - 10.0, upperLane),
+                            QPointF(to.x() - 10.0, centerY), to},
+                           kProgressColor.border);
+        } else {
+            addArrow(scene, from, to, kProgressColor.border);
+        }
+    }
+
+    const qreal legendY = 405.0;
     const PlotColor legendColors[] = {
         kProgressColor, kDeadEndColor, kBestEndingColor, kCostEndingColor
     };
     const char* legendLabels[] = {
-        "путь вперёд", "тупик, перезапуск", "лучший финал", "конец с ценой"
+        "победа, путь дальше", "тупик, перезапуск",
+        "лучший финал", "конец с ценой"
     };
     for (int i = 0; i < 4; ++i) {
-        const qreal x = left + i * 320.0;
+        const qreal x = left + i * 290.0;
         QPainterPath swatchPath;
         swatchPath.addRoundedRect(QRectF(x, legendY, 24, 24), 6, 6);
         scene->addPath(swatchPath, QPen(legendColors[i].border),
@@ -593,7 +744,12 @@ void MainWindow::rebuildChapterTree() {
         label->setPos(x + 34, legendY - 2);
     }
 
-    scene->setSceneRect(0, 0, width + left, height);
+    QGraphicsTextItem* restartLegend = scene->addText(QStringLiteral("↻ возврат назад"));
+    restartLegend->setDefaultTextColor(QColor("#b8b8b8"));
+    restartLegend->setFont(QFont(QStringLiteral("Avenir Next"), 12));
+    restartLegend->setPos(left + 4 * 290.0, legendY - 2);
+
+    scene->setSceneRect(0, 0, cursorX + left, height);
     chapterTree_->resetTransform();
 }
 
