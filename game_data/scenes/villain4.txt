@@ -21,10 +21,20 @@ type=choice
 title=Кабинет колдуна
 location=wizard_study
 ascii=study
-text=Гонцы уехали. Осмотрись, спустись в комнаты или закончи приготовления.
+text=Гонцы уехали. Осмотрись или спустись в комнаты.
+actions=look_around:Осмотреться:next=office_objects
+actions=descend:Спуститься вниз:next=wizard_stairs_down
+
+[scene:office_actions_returned]
+type=choice
+title=Кабинет колдуна
+location=wizard_study
+ascii=study
+text=Ты вернулся в кабинет. Закончи подготовку или продолжи осмотр.
 actions=look_around:Осмотреться:next=office_objects
 actions=descend:Спуститься вниз:next=wizard_stairs_down
 actions=sit:Сесть за стол и закончить:next=finish_preparation
+actions=ignore:Не обращать внимания на гонцов:ending=too_confident
 
 [scene:office_objects]
 type=choice
@@ -35,7 +45,7 @@ text=В кабинете висят картина, лежит книга зво
 actions=picture:Посмотреть на картину:next=portrait
 actions=phone_book:Посмотреть книгу звонков:next=phone_book
 actions=magophone:Взять магофон:next=magophone
-actions=back:Вернуться к выбору:next=office_actions
+actions=back:Вернуться к выбору:next=office_actions_returned
 
 [scene:portrait]
 type=narration
@@ -43,7 +53,7 @@ title=Картина
 location=wizard_study
 ascii=study
 text=На картине молодой колдун стоит рядом со своим отцом у ворот замка.
-actions=next:Далее:next=office_actions
+actions=next:Далее:next=office_objects
 
 [scene:phone_book]
 type=narration
@@ -54,7 +64,7 @@ text=Пиццерия — 1111
 text=Гром — 2222
 text=Грым — 2223
 text=Король — номера нет
-actions=next:Далее:next=office_actions
+actions=next:Далее:next=office_objects
 
 [scene:magophone]
 type=choice
@@ -62,8 +72,8 @@ title=Магофон
 location=wizard_study
 ascii=study
 text=Введи номер из книги звонков.
-actions=dial_number:Ввести номер:next=office_actions
-actions=back:Убрать магофон:next=office_actions
+actions=dial_number:Ввести номер:next=office_objects
+actions=back:Убрать магофон:next=office_objects
 
 [scene:phone_no_answer]
 type=narration
@@ -71,7 +81,7 @@ title=Магофон
 location=wizard_study
 ascii=study
 text=Долгие гудки. На другом конце никто не отвечает.
-actions=next:Далее:next=office_actions
+actions=next:Далее:next=office_objects
 
 [scene:orc_call_1]
 type=narration
@@ -95,7 +105,7 @@ title=Разговор по магофону
 location=wizard_study
 ascii=study
 text=«Держите ворота», — говоришь ты. Орки обещают прибыть вовремя.
-actions=next:Завершить разговор:next=office_actions
+actions=next:Завершить разговор:next=office_actions_returned
 
 [scene:wizard_stairs_down]
 type=narration
@@ -138,6 +148,7 @@ title=Библиотека
 location=wizard_library
 ascii=study
 text=На полках стоят книги по магии и истории замка.
+actions=read:Продолжить чтение:ending=paranoia
 actions=back:Вернуться в коридор:next=hall
 
 [scene:wizard_stairs_up]
@@ -146,7 +157,7 @@ title=Лестница
 location=wizard_stairs
 ascii=stairs
 text=Ты поднимаешься обратно в кабинет.
-actions=next:Вернуться к выбору:next=office_actions
+actions=next:Вернуться к выбору:next=office_actions_returned
 
 [scene:finish_preparation]
 type=gate_orcs

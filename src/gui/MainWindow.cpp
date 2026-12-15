@@ -24,6 +24,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPolygonF>
+#include <QPixmap>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QStackedWidget>
@@ -91,19 +92,19 @@ struct PlotColor {
 };
 
 const PlotColor kProgressColor = {
-    QColor("#3d358e"), QColor("#8378ed"), QColor("#e6e2ff"), QColor("#bdb7f5")
+    QColor("#4b61c8"), QColor("#f1f0eb"), QColor("#ffffff"), QColor("#e1e6ff")
 };
 const PlotColor kDeadEndColor = {
-    QColor("#444444"), QColor("#999999"), QColor("#dedede"), QColor("#b8b8b8")
+    QColor("#1b1e2d"), QColor("#71839a"), QColor("#f1f0eb"), QColor("#9ab7c6")
 };
 const PlotColor kBestEndingColor = {
-    QColor("#075647"), QColor("#36b89a"), QColor("#b4f0de"), QColor("#6cceb1")
+    QColor("#1b1e2d"), QColor("#ffd078"), QColor("#ffd078"), QColor("#9ab7c6")
 };
 const PlotColor kCostEndingColor = {
-    QColor("#663c08"), QColor("#e39700"), QColor("#ffd08a"), QColor("#efa325")
+    QColor("#1b1e2d"), QColor("#ed7959"), QColor("#ed7959"), QColor("#9ab7c6")
 };
 const PlotColor kLockedChapterColor = {
-    QColor("#292a31"), QColor("#555762"), QColor("#a6a7ae"), QColor("#82838c")
+    QColor("#1b1e2d"), QColor("#45536b"), QColor("#738199"), QColor("#596f89")
 };
 
 class PlotNode : public QGraphicsObject {
@@ -129,31 +130,46 @@ public:
     }
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*) override {
-        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setRenderHint(QPainter::Antialiasing, false);
+        painter->setRenderHint(QPainter::TextAntialiasing, false);
         QColor fill = color_.fill;
         QColor border = color_.border;
         if (hovered_ && enabled_) {
             fill = fill.lighter(118);
             border = border.lighter(115);
         }
-        painter->setPen(QPen(border, 1.2));
+        QPainterPath outline;
+        const qreal notch = 6.0;
+        const qreal width = size_.width();
+        const qreal height = size_.height();
+        outline.moveTo(notch, 0);
+        outline.lineTo(width - notch, 0);
+        outline.lineTo(width - notch, 4);
+        outline.lineTo(width, 4);
+        outline.lineTo(width, height - 4);
+        outline.lineTo(width - notch, height - 4);
+        outline.lineTo(width - notch, height);
+        outline.lineTo(notch, height);
+        outline.lineTo(notch, height - 4);
+        outline.lineTo(0, height - 4);
+        outline.lineTo(0, 4);
+        outline.lineTo(notch, 4);
+        outline.closeSubpath();
+        painter->setPen(QPen(border, 2.0));
         painter->setBrush(fill);
-        painter->drawRoundedRect(boundingRect(), 15, 15);
+        painter->drawPath(outline);
 
         painter->setPen(color_.title);
-        QFont titleFont = painter->font();
-        titleFont.setPointSize(15);
+        QFont titleFont(QStringLiteral("Menlo"), 14);
         titleFont.setBold(true);
         painter->setFont(titleFont);
-        painter->drawText(QRectF(8, 8, size_.width() - 16, 30),
+        painter->drawText(QRectF(8, 7, size_.width() - 16, 31),
                           Qt::AlignCenter | Qt::TextWordWrap, title_);
 
         painter->setPen(color_.detail);
-        QFont detailFont = painter->font();
-        detailFont.setPointSize(11);
-        detailFont.setBold(false);
+        QFont detailFont(QStringLiteral("Menlo"), 10);
         painter->setFont(detailFont);
-        painter->drawText(QRectF(8, 39, size_.width() - 16, 23),
+        painter->drawText(QRectF(8, 41, size_.width() - 16, 24),
                           Qt::AlignCenter | Qt::TextWordWrap, detail_);
     }
 
@@ -196,8 +212,8 @@ void addRoutedArrow(QGraphicsScene* scene, const std::vector<QPointF>& points,
     for (std::size_t i = 1; i < points.size(); ++i) {
         path.lineTo(points[i]);
     }
-    QGraphicsPathItem* line = scene->addPath(path, QPen(color, 2.2, Qt::SolidLine,
-                                                         Qt::RoundCap, Qt::RoundJoin));
+    QGraphicsPathItem* line = scene->addPath(path, QPen(color, 2.0, Qt::SolidLine,
+                                                         Qt::SquareCap, Qt::MiterJoin));
     line->setZValue(-1);
     const QPointF to = points.back();
     QPointF direction;
@@ -303,6 +319,15 @@ QString renderLocationMap(const Scene& scene, bool hero, int iteration,
     return map;
 }
 
+QBrush checkerboardBrush() {
+    QPixmap texture(16, 16);
+    texture.fill(QColor("#1b1e2d"));
+    QPainter painter(&texture);
+    painter.fillRect(0, 0, 8, 8, QColor("#24283a"));
+    painter.fillRect(8, 8, 8, 8, QColor("#24283a"));
+    return QBrush(texture);
+}
+
 QLabel* makeLabel(const QString& text, const QString& styleClass = QString()) {
     QLabel* label = new QLabel(text);
     label->setWordWrap(true);
@@ -329,9 +354,9 @@ MainWindow::MainWindow()
     , chapterMap_(nullptr)
     , gameScreen_(nullptr)
     , castleScreen_(nullptr)
+    , endingScreen_(nullptr)
     , chapterTree_(nullptr)
     , progressLabel_(nullptr)
-    , sceneContextLabel_(nullptr)
     , sceneTitle_(nullptr)
     , sceneArt_(nullptr)
     , locationMapLabel_(nullptr)
@@ -354,93 +379,161 @@ MainWindow::MainWindow()
     chapterMap_ = createChapterMap();
     gameScreen_ = createGameScreen();
     castleScreen_ = createCastleScreen();
-    QWidget* endingScreen = new QWidget;
-    QVBoxLayout* endingLayout = new QVBoxLayout(endingScreen);
-    endingLayout->setContentsMargins(72, 54, 72, 48);
+    endingScreen_ = new QWidget;
+    QVBoxLayout* endingLayout = new QVBoxLayout(endingScreen_);
+    endingLayout->setContentsMargins(32, 24, 32, 24);
     endingLayout->setSpacing(18);
-    endingTitle_ = makeLabel(QString(), "title");
+    endingLayout->addStretch(1);
+    QFrame* endingPanel = new QFrame;
+    endingPanel->setObjectName(QStringLiteral("endingPanel"));
+    endingPanel->setMinimumWidth(760);
+    endingPanel->setMaximumWidth(1800);
+    QVBoxLayout* endingPanelLayout = new QVBoxLayout(endingPanel);
+    endingPanelLayout->setContentsMargins(34, 30, 34, 30);
+    endingPanelLayout->setSpacing(18);
+    QLabel* endingCategory = makeLabel(QStringLiteral("Концовка"), "panelLabel");
+    endingCategory->setMaximumWidth(180);
+    endingCategory->setMaximumHeight(44);
+    endingCategory->setWordWrap(false);
+    endingPanelLayout->addWidget(endingCategory, 0, Qt::AlignLeft);
+    endingTitle_ = makeLabel(QString(), "endingTitle");
     endingText_ = makeLabel(QString(), "endingText");
-    QPushButton* menuButton = makeButton(QStringLiteral("В главное меню"), "primary");
-    menuButton->setMaximumWidth(320);
-    endingLayout->addWidget(makeLabel(QStringLiteral("ИСТОРИЯ ЗАВЕРШЕНА"), "eyebrow"));
-    endingLayout->addWidget(endingTitle_);
-    endingLayout->addWidget(endingText_, 1);
+    endingText_->setMinimumHeight(260);
+    endingPanelLayout->addWidget(endingTitle_);
+    endingPanelLayout->addWidget(endingText_, 1);
+    endingLayout->addWidget(endingPanel, 1, Qt::AlignHCenter);
+    QPushButton* menuButton = makeButton(QStringLiteral("Закрыть книгу"), "secondary");
+    menuButton->setMaximumWidth(420);
     endingLayout->addWidget(menuButton, 0, Qt::AlignLeft);
+    endingLayout->addStretch(1);
 
     screens_->addWidget(mainMenu_);
     screens_->addWidget(chapterMap_);
     screens_->addWidget(gameScreen_);
     screens_->addWidget(castleScreen_);
-    screens_->addWidget(endingScreen);
+    screens_->addWidget(endingScreen_);
     setCentralWidget(screens_);
+    QPalette backdrop = screens_->palette();
+    backdrop.setBrush(QPalette::Window, checkerboardBrush());
+    screens_->setPalette(backdrop);
+    screens_->setAutoFillBackground(true);
     refreshProgress();
     connect(menuButton, &QPushButton::clicked, this, [this]() { returnToMenu(); });
 
     setStyleSheet(QStringLiteral(
-        "QMainWindow, QWidget { background: #10131b; color: #e8eaf0; "
-        "font-family: 'Avenir Next', 'Segoe UI', sans-serif; }"
-        "QLabel[class='eyebrow'] { color: #d7a85a; font-size: 13px; "
-        "font-weight: 700; letter-spacing: 2px; }"
-        "QLabel[class='title'] { color: #f5f0e6; font-size: 34px; "
-        "font-weight: 700; }"
-        "QLabel[class='subtitle'] { color: #a7adba; font-size: 16px; }"
-        "QLabel[class='sectionTitle'] { color: #f5f0e6; font-size: 25px; "
-        "font-weight: 700; }"
-        "QLabel[class='muted'] { color: #a7adba; font-size: 14px; }"
-        "QLabel[class='progress'] { color: #d7a85a; font-size: 14px; "
-        "font-weight: 600; }"
-        "QLabel[class='art'] { background: #171b24; color: #d7a85a; "
-        "border: 1px solid #343b49; border-radius: 10px; padding: 14px; }"
-        "QLabel[class='story'] { background: #171b24; color: #e8eaf0; "
-        "border-radius: 10px; padding: 18px; font-size: 17px; }"
-        "QLabel[class='panelLabel'] { color: #d7a85a; font-size: 12px; "
-        "font-weight: 700; letter-spacing: 1px; }"
-        "QLabel[class='locationMap'] { background: #171b24; color: #a7adba; "
-        "border: 1px solid #343b49; border-radius: 10px; padding: 12px; "
+        "QMainWindow { background: #1b1e2d; }"
+        "QWidget { color: #f1f0eb; font-family: Menlo, 'Courier New', Arial; "
         "font-size: 14px; }"
-        "QLabel[class='inventory'] { color: #d7a85a; background: #171b24; "
-        "border-radius: 8px; padding: 12px; }"
-        "QLabel[class='endingText'] { color: #e8eaf0; font-size: 18px; "
-        "background: #171b24; border-radius: 10px; padding: 24px; }"
-        "QPushButton { background: #1b202b; border: 1px solid #343b49; "
-        "border-radius: 10px; padding: 14px 18px; color: #e8eaf0; "
+        "QFrame#mainMenuCard { background: #191d2d; border: 3px solid #f1f0eb; }"
+        "QFrame#gamePanel, QFrame#sidebarPanel, QFrame#endingPanel { "
+        "background: #1b1e2d; border: 3px solid #f1f0eb; }"
+        "QLabel[class='eyebrow'] { color: #ffd078; font-size: 13px; "
+        "font-weight: 700; letter-spacing: 1px; }"
+        "QLabel[class='seal'] { color: #ffd078; background: #191d2d; "
+        "border: 3px solid #ffd078; border-radius: 0; font-size: 32px; font-weight: 700; }"
+        "QLabel[class='title'] { color: #f1f0eb; font-size: 34px; font-weight: 700; }"
+        "QLabel[class='subtitle'] { color: #9ab7c6; font-size: 16px; }"
+        "QLabel[class='sectionTitle'] { color: #f1f0eb; font-size: 26px; font-weight: 700; }"
+        "QLabel[class='muted'] { color: #9ab7c6; font-size: 14px; }"
+        "QLabel[class='progress'] { color: #9ab7c6; font-size: 14px; font-weight: 700; }"
+        "QLabel[class='art'] { background: transparent; color: #ffd078; "
+        "border: 0; border-radius: 0; padding: 10px; "
+        "font-family: Menlo, 'Courier New', Arial; font-size: 16px; }"
+        "QLabel[class='story'] { background: transparent; color: #f1f0eb; "
+        "border: 0; border-radius: 0; padding: 14px; font-size: 17px; }"
+        "QLabel[class='panelLabel'] { color: #ffd078; background: #1b1e2d; "
+        "border: 2px solid #f1f0eb; padding: 5px 8px; font-size: 13px; "
+        "font-weight: 700; }"
+        "QLabel[class='locationMap'] { background: #1b1e2d; color: #9ab7c6; "
+        "border: 2px solid #596f89; border-radius: 0; padding: 12px; font-size: 14px; }"
+        "QLabel[class='inventory'] { color: #f1f0eb; background: #1b1e2d; "
+        "border: 2px solid #596f89; border-radius: 0; padding: 12px; }"
+        "QLabel[class='endingTitle'] { color: #ffd078; font-size: 28px; font-weight: 700; }"
+        "QLabel[class='endingText'] { color: #f1f0eb; font-size: 17px; "
+        "background: transparent; border: 0; border-radius: 0; padding: 12px; }"
+        "QFrame#menuRule { background: #ffd078; border: 0; max-width: 420px; "
+        "max-height: 1px; }"
+        "QPushButton { background: #1b1e2d; border: 2px solid #9ab7c6; "
+        "border-radius: 0; padding: 12px 16px; color: #f1f0eb; "
         "font-size: 15px; text-align: left; }"
-        "QPushButton:hover { background: #252c39; border-color: #d7a85a; }"
-        "QPushButton[class='primary'] { background: #bd8740; border: 0; "
-        "color: #17130e; font-weight: 700; }"
-        "QPushButton[class='primary']:hover { background: #d7a85a; }"
+        "QPushButton:hover { background: #293149; border-color: #ffd078; color: #ffd078; }"
+        "QPushButton[class='primary'] { background: #ffd078; border: 2px solid #ffd078; "
+        "color: #191d2d; font-weight: 700; }"
+        "QPushButton[class='primary']:hover { background: #ffe09b; }"
+        "QPushButton[class='secondary'] { background: #f1f0eb; border: 2px solid #f1f0eb; "
+        "color: #191d2d; font-weight: 700; }"
+        "QPushButton[class='secondary']:hover { background: #ffd078; border-color: #ffd078; }"
+        "QPushButton[class='choice'] { background: #1b1e2d; border: 2px solid #596f89; "
+        "color: #f1f0eb; min-height: 48px; padding: 8px 12px; font-weight: 700; }"
+        "QPushButton[class='choice']:hover { background: #293149; "
+        "border-color: #ffd078; color: #ffd078; }"
         "QPushButton[class='chapter'] { min-height: 84px; font-size: 16px; "
         "font-weight: 600; }"
-        "QPushButton[class='chapter']:disabled { color: #697180; "
-        "background: #151922; border-color: #252a34; }"
+        "QPushButton[class='chapter']:disabled { color: #738199; "
+        "background: #1b1e2d; border-color: #45536b; }"
         "QPushButton[class='back'] { background: transparent; border: 0; "
-        "color: #c1c6d0; padding-left: 0; }"
+        "color: #9ab7c6; padding-left: 0; }"
+        "QPushButton[class='back']:hover { color: #ffd078; background: transparent; }"
+        "QScrollArea { background: transparent; border: 0; }"
+        "QScrollArea > QWidget > QWidget { background: transparent; }"
     ));
 }
 
 QWidget* MainWindow::createMainMenu() {
     QWidget* page = new QWidget;
-    QVBoxLayout* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(72, 54, 72, 48);
-    layout->setSpacing(18);
-    layout->addWidget(makeLabel(QStringLiteral("ТЕКСТОВОЕ ПРИКЛЮЧЕНИЕ"), "eyebrow"));
-    layout->addSpacing(30);
-    layout->addWidget(makeLabel(QStringLiteral("Письмо короля"), "title"));
-    layout->addWidget(makeLabel(
-        QStringLiteral("Семь глав. Несколько решений. Ни одна история не заканчивается одинаково."),
-        "subtitle"));
-    layout->addSpacing(30);
+    QVBoxLayout* pageLayout = new QVBoxLayout(page);
+    pageLayout->setContentsMargins(32, 24, 32, 24);
+    pageLayout->addStretch(1);
 
-    QPushButton* playButton = makeButton(QStringLiteral("Играть  →"), "primary");
-    playButton->setMaximumWidth(360);
-    layout->addWidget(playButton, 0, Qt::AlignLeft);
-    QPushButton* chaptersButton = makeButton(QStringLiteral("Карта глав"));
-    chaptersButton->setMaximumWidth(360);
-    layout->addWidget(chaptersButton, 0, Qt::AlignLeft);
-    layout->addStretch();
+    QFrame* card = new QFrame;
+    card->setObjectName(QStringLiteral("mainMenuCard"));
+    card->setMinimumWidth(760);
+    card->setMaximumWidth(1100);
+    QVBoxLayout* layout = new QVBoxLayout(card);
+    layout->setContentsMargins(54, 42, 54, 38);
+    layout->setSpacing(18);
+
+    QLabel* seal = makeLabel(QStringLiteral("П"), "seal");
+    seal->setAlignment(Qt::AlignCenter);
+    seal->setFixedSize(72, 72);
+    layout->addWidget(seal, 0, Qt::AlignHCenter);
+    QLabel* eyebrow = makeLabel(QStringLiteral("ЛЕТОПИСЬ КОРОЛЕВСТВА"), "eyebrow");
+    eyebrow->setAlignment(Qt::AlignCenter);
+    layout->addWidget(eyebrow);
+    QLabel* title = makeLabel(QStringLiteral("Письмо короля"), "title");
+    title->setAlignment(Qt::AlignCenter);
+    layout->addWidget(title);
+
+    QLabel* subtitle = makeLabel(
+        QStringLiteral("Письмо уже в руках.\nДорога к замку начинается за околицей."),
+        "subtitle");
+    subtitle->setMaximumWidth(760);
+    subtitle->setMinimumHeight(64);
+    subtitle->setAlignment(Qt::AlignCenter);
+    layout->addWidget(subtitle, 0, Qt::AlignHCenter);
+
+    QFrame* rule = new QFrame;
+    rule->setObjectName(QStringLiteral("menuRule"));
+    rule->setFixedHeight(1);
+    layout->addWidget(rule, 0, Qt::AlignHCenter);
+
+    QPushButton* playButton = makeButton(QStringLiteral("Сломать печать"), "primary");
+    playButton->setFixedWidth(500);
+    layout->addWidget(playButton, 0, Qt::AlignHCenter);
+    QPushButton* chaptersButton = makeButton(QStringLiteral("Летопись"), "secondary");
+    chaptersButton->setFixedWidth(440);
+    layout->addWidget(chaptersButton, 0, Qt::AlignHCenter);
+
     progressLabel_ = makeLabel(QString(), "progress");
+    progressLabel_->setAlignment(Qt::AlignCenter);
     layout->addWidget(progressLabel_);
-    layout->addWidget(makeLabel(QStringLiteral("Qt-интерфейс · единое окно"), "muted"));
+    QLabel* saveNote = makeLabel(QStringLiteral("Главы и концовки сохраняются."));
+    saveNote->setProperty("class", "muted");
+    saveNote->setAlignment(Qt::AlignCenter);
+    layout->addWidget(saveNote);
+
+    pageLayout->addWidget(card, 0, Qt::AlignHCenter);
+    pageLayout->addStretch(1);
 
     connect(playButton, &QPushButton::clicked, this, [this]() {
         startIteration(1);
@@ -456,16 +549,16 @@ QWidget* MainWindow::createChapterMap() {
     QVBoxLayout* layout = new QVBoxLayout(page);
     layout->setContentsMargins(28, 22, 28, 24);
     layout->setSpacing(12);
-    QPushButton* backButton = makeButton(QStringLiteral("←  Главное меню"), "back");
+    QPushButton* backButton = makeButton(QStringLiteral("←  Закрыть книгу"), "back");
     layout->addWidget(backButton, 0, Qt::AlignLeft);
-    layout->addWidget(makeLabel(QStringLiteral("Дерево сюжета"), "sectionTitle"));
+    layout->addWidget(makeLabel(QStringLiteral("Летопись"), "sectionTitle"));
     layout->addWidget(makeLabel(
         QStringLiteral("Главы расположены в одну линию, а концовки каждой главы собраны столбиком справа. Прокручивайте карту по горизонтали."),
         "muted"));
 
     chapterTree_ = new QGraphicsView;
     chapterTree_->setScene(new QGraphicsScene(chapterTree_));
-    chapterTree_->setRenderHint(QPainter::Antialiasing);
+    chapterTree_->setRenderHint(QPainter::Antialiasing, false);
     chapterTree_->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     chapterTree_->setDragMode(QGraphicsView::ScrollHandDrag);
     chapterTree_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
@@ -473,12 +566,12 @@ QWidget* MainWindow::createChapterMap() {
     chapterTree_->setMinimumHeight(420);
     chapterTree_->setFrameShape(QFrame::NoFrame);
     chapterTree_->setStyleSheet(QStringLiteral(
-        "QGraphicsView { background: #171717; border: 1px solid #343434; "
-        "border-radius: 10px; }"
-        "QScrollBar:horizontal, QScrollBar:vertical { background: #242424; "
+        "QGraphicsView { background: #1b1e2d; border: 3px solid #f1f0eb; "
+        "border-radius: 0; }"
+        "QScrollBar:horizontal, QScrollBar:vertical { background: #202333; "
         "border: 0; margin: 0; }"
         "QScrollBar::handle:horizontal, QScrollBar::handle:vertical { "
-        "background: #555; border-radius: 5px; min-width: 24px; min-height: 24px; }"));
+        "background: #596f89; border-radius: 0; min-width: 24px; min-height: 24px; }"));
     layout->addWidget(chapterTree_, 1);
     rebuildChapterTree();
 
@@ -710,15 +803,13 @@ void MainWindow::rebuildChapterTree() {
 QWidget* MainWindow::createGameScreen() {
     QWidget* page = new QWidget;
     QVBoxLayout* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(40, 28, 40, 32);
-    layout->setSpacing(12);
+    layout->setContentsMargins(24, 18, 24, 20);
+    layout->setSpacing(10);
 
     QHBoxLayout* header = new QHBoxLayout;
-    QPushButton* backButton = makeButton(QStringLiteral("←  Выйти в меню"), "back");
+    QPushButton* backButton = makeButton(QStringLiteral("←  Закрыть книгу"), "back");
     header->addWidget(backButton, 0, Qt::AlignLeft);
     header->addStretch();
-    sceneContextLabel_ = makeLabel(QString(), "progress");
-    header->addWidget(sceneContextLabel_, 0, Qt::AlignRight);
     layout->addLayout(header);
 
     sceneTitle_ = makeLabel(QString(), "sectionTitle");
@@ -729,11 +820,11 @@ QWidget* MainWindow::createGameScreen() {
     columns->setContentsMargins(0, 0, 0, 0);
     columns->setSpacing(18);
 
-    QWidget* leftPanel = new QWidget;
-    QVBoxLayout* leftLayout = new QVBoxLayout(leftPanel);
-    leftLayout->setContentsMargins(0, 0, 0, 0);
-    leftLayout->setSpacing(10);
-    leftLayout->addWidget(makeLabel(QStringLiteral("ИЛЛЮСТРАЦИЯ"), "panelLabel"));
+    QFrame* storyPanel = new QFrame;
+    storyPanel->setObjectName(QStringLiteral("gamePanel"));
+    QVBoxLayout* storyLayout = new QVBoxLayout(storyPanel);
+    storyLayout->setContentsMargins(14, 14, 14, 14);
+    storyLayout->setSpacing(10);
     sceneArt_ = makeLabel(QString(), "art");
     sceneArt_->setTextFormat(Qt::PlainText);
     sceneArt_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
@@ -742,43 +833,72 @@ QWidget* MainWindow::createGameScreen() {
     QScrollArea* artScroll = new QScrollArea;
     artScroll->setWidgetResizable(true);
     artScroll->setFrameShape(QFrame::NoFrame);
-    artScroll->setMinimumWidth(280);
+    artScroll->setMinimumHeight(150);
+    artScroll->setMaximumHeight(220);
     artScroll->setWidget(sceneArt_);
-    leftLayout->addWidget(artScroll, 1);
-    leftLayout->addWidget(makeLabel(QStringLiteral("МАРШРУТ"), "panelLabel"));
-    locationMapLabel_ = makeLabel(QString(), "locationMap");
-    locationMapLabel_->setTextFormat(Qt::RichText);
-    leftLayout->addWidget(locationMapLabel_);
-    leftLayout->addWidget(makeLabel(QStringLiteral("СОСТОЯНИЕ"), "panelLabel"));
-    sceneText_ = makeLabel(QString(), "story");
-    inventoryLabel_ = makeLabel(QString(), "inventory");
-    inventoryLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    leftLayout->addWidget(inventoryLabel_);
+    storyLayout->addWidget(artScroll);
 
-    QWidget* rightPanel = new QWidget;
-    QVBoxLayout* rightLayout = new QVBoxLayout(rightPanel);
-    rightLayout->setContentsMargins(0, 0, 0, 0);
-    rightLayout->setSpacing(10);
-    rightLayout->addWidget(makeLabel(QStringLiteral("ИСТОРИЯ"), "panelLabel"));
+    sceneText_ = makeLabel(QString(), "story");
     QScrollArea* storyScroll = new QScrollArea;
     storyScroll->setWidgetResizable(true);
     storyScroll->setFrameShape(QFrame::NoFrame);
+    storyScroll->setMinimumHeight(150);
+    storyScroll->setMaximumHeight(260);
     storyScroll->setWidget(sceneText_);
-    rightLayout->addWidget(storyScroll, 3);
-    rightLayout->addWidget(makeLabel(QStringLiteral("ТВОЙ ВЫБОР"), "panelLabel"));
+    storyLayout->addWidget(storyScroll);
 
     QScrollArea* choicesScroll = new QScrollArea;
     choicesScroll->setWidgetResizable(true);
     choicesScroll->setFrameShape(QFrame::NoFrame);
+    choicesScroll->setMinimumHeight(120);
+    choicesScroll->setMaximumHeight(230);
     QWidget* choices = new QWidget;
     actionLayout_ = new QVBoxLayout(choices);
     actionLayout_->setContentsMargins(0, 0, 0, 0);
     actionLayout_->setSpacing(8);
     choicesScroll->setWidget(choices);
-    rightLayout->addWidget(choicesScroll, 2);
+    storyLayout->addWidget(choicesScroll);
+    storyLayout->addStretch(1);
 
-    columns->addWidget(leftPanel, 4);
-    columns->addWidget(rightPanel, 6);
+    QWidget* sidebar = new QWidget;
+    QVBoxLayout* sidebarLayout = new QVBoxLayout(sidebar);
+    sidebarLayout->setContentsMargins(0, 0, 0, 0);
+    sidebarLayout->setSpacing(14);
+
+    QFrame* routePanel = new QFrame;
+    routePanel->setObjectName(QStringLiteral("sidebarPanel"));
+    QVBoxLayout* routeLayout = new QVBoxLayout(routePanel);
+    routeLayout->setContentsMargins(12, 14, 12, 12);
+    routeLayout->setSpacing(10);
+    QLabel* routeTitle = makeLabel(QStringLiteral("Дорога"), "panelLabel");
+    routeTitle->setMaximumWidth(160);
+    routeTitle->setMaximumHeight(44);
+    routeTitle->setWordWrap(false);
+    routeLayout->addWidget(routeTitle, 0, Qt::AlignLeft | Qt::AlignTop);
+    locationMapLabel_ = makeLabel(QString(), "locationMap");
+    locationMapLabel_->setTextFormat(Qt::RichText);
+    locationMapLabel_->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    routeLayout->addWidget(locationMapLabel_);
+    sidebarLayout->addWidget(routePanel, 0, Qt::AlignTop);
+
+    QFrame* inventoryPanel = new QFrame;
+    inventoryPanel->setObjectName(QStringLiteral("sidebarPanel"));
+    QVBoxLayout* inventoryLayout = new QVBoxLayout(inventoryPanel);
+    inventoryLayout->setContentsMargins(12, 14, 12, 12);
+    inventoryLayout->setSpacing(10);
+    QLabel* inventoryTitle = makeLabel(QStringLiteral("При себе"), "panelLabel");
+    inventoryTitle->setMaximumWidth(160);
+    inventoryTitle->setMaximumHeight(44);
+    inventoryTitle->setWordWrap(false);
+    inventoryLayout->addWidget(inventoryTitle, 0, Qt::AlignLeft | Qt::AlignTop);
+    inventoryLabel_ = makeLabel(QString(), "inventory");
+    inventoryLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    inventoryLayout->addWidget(inventoryLabel_);
+    sidebarLayout->addWidget(inventoryPanel, 0, Qt::AlignTop);
+    sidebarLayout->addStretch(1);
+
+    columns->addWidget(storyPanel, 7, Qt::AlignTop);
+    columns->addWidget(sidebar, 3, Qt::AlignTop);
     layout->addWidget(content, 1);
 
     connect(backButton, &QPushButton::clicked, this, [this]() { returnToMenu(); });
@@ -930,11 +1050,6 @@ void MainWindow::advanceToScene(const std::string& sceneId) {
 
 void MainWindow::renderScene(const Scene& scene) {
     sceneTitle_->setText(scene.title.empty() ? fromUtf8(scene.id) : fromUtf8(scene.title));
-    if (role_) {
-        sceneContextLabel_->setText(QStringLiteral("%1  ·  %2")
-                                        .arg(fromUtf8(role_->getName()),
-                                             fromUtf8(role_->getGoal())));
-    }
     sceneArt_->setText(fromUtf8(book_.loadAscii(scene.ascii)));
     sceneArt_->setVisible(!scene.ascii.empty());
     if (role_ && !scene.location.empty()) {
@@ -962,7 +1077,7 @@ void MainWindow::renderScene(const Scene& scene) {
         const QString actionLabel = QStringLiteral("%1   %2")
                                        .arg(static_cast<int>(i + 1))
                                        .arg(fromUtf8(scene.actions[i].label));
-        QPushButton* actionButton = makeButton(actionLabel);
+        QPushButton* actionButton = makeButton(actionLabel, "choice");
         actionLayout_->addWidget(actionButton);
         connect(actionButton, &QPushButton::clicked, this, [this, i]() {
             selectAction(i);
@@ -1016,16 +1131,22 @@ void MainWindow::finishEnding(const std::string& endingId) {
                              QStringLiteral("Концовка достигнута, но прогресс не удалось сохранить."));
     }
 
-    const bool won = role_ && role_->checkWinCondition();
-    endingTitle_->setText(won ? QStringLiteral("Успех") : QStringLiteral("Концовка"));
     QString ending = fromUtf8(book_.loadEnding(endingId));
-    if (role_) {
-        ending += QStringLiteral("\n\n%1 — %2")
-                      .arg(fromUtf8(role_->getName()), fromUtf8(role_->getGoal()));
+    const bool won = role_ && role_->checkWinCondition();
+    QString title = won ? QStringLiteral("Успех") : QStringLiteral("Концовка");
+    const int firstLineEnd = ending.indexOf(QLatin1Char('\n'));
+    const QString endingPrefix = QStringLiteral("Концовка:");
+    if (firstLineEnd >= 0
+        && ending.left(firstLineEnd).trimmed().startsWith(endingPrefix)) {
+        const QString endingName =
+            ending.left(firstLineEnd).trimmed().mid(endingPrefix.size()).trimmed();
+        title = won ? QStringLiteral("Успех — %1").arg(endingName) : endingName;
+        ending = ending.mid(firstLineEnd + 1).trimmed();
     }
+    endingTitle_->setText(title);
     endingText_->setText(ending);
     refreshProgress();
-    screens_->setCurrentWidget(endingText_->parentWidget());
+    screens_->setCurrentWidget(endingScreen_);
 }
 
 void MainWindow::enterCastleExplore(const std::string& nextSceneId) {
@@ -1123,8 +1244,7 @@ void MainWindow::inspectCastleObject(const std::string& objectId) {
 
     if (objectId == "table") {
         castleStatus_->setText(QStringLiteral(
-            "Стол завален свитками, чертежами и недопитым чаем. Рядом лежат карты замка."));
-        world_.setHasMap(true);
+            "Стол завален свитками, чертежами и недопитым чаем."));
     } else if (objectId == "books") {
         castleStatus_->setText(QStringLiteral(
             "Книги по боевой магии раскрыты на страницах об осаде."));
@@ -1133,14 +1253,12 @@ void MainWindow::inspectCastleObject(const std::string& objectId) {
             "Внизу двора мерцают факелы. У ворот кто-то уже ходит."));
     } else if (objectId == "barrels") {
         castleStatus_->setText(QStringLiteral("Бочки пусты, на одной виден старый герб."));
-        world_.setHasKey(true);
     } else if (objectId == "walls") {
         castleStatus_->setText(QStringLiteral("По каменным стенам стекает вода."));
     } else if (objectId == "cauldrons") {
-        castleStatus_->setText(QStringLiteral("В котлах остывает густое зелье."));
+        castleStatus_->setText(QStringLiteral("В котлах давно остыли последние угли."));
     } else if (objectId == "vials") {
-        castleStatus_->setText(QStringLiteral("В склянках мерцают странные травы."));
-        world_.setHasPotion(true);
+        castleStatus_->setText(QStringLiteral("Склянки пусты, на стекле остались следы трав."));
     } else if (objectId == "shelves") {
         castleStatus_->setText(QStringLiteral("Стеллажи уходят под самый потолок."));
     } else if (objectId == "library_books") {
@@ -1199,25 +1317,18 @@ void MainWindow::updateInventory() {
         return;
     }
     QStringList items;
-    items << (world_.hasSword() ? QStringLiteral("Меч") : QStringLiteral("Без меча"));
-    items << (world_.hasArmor() ? QStringLiteral("Броня") : QStringLiteral("Без брони"));
+    if (world_.hasSword()) {
+        items << QStringLiteral("Меч");
+    }
+    if (world_.hasArmor()) {
+        items << QStringLiteral("Броня");
+    }
     if (world_.hasCoinPouch()) {
         items << QStringLiteral("Мешок с 50 монетами");
     }
-    if (world_.orcsGuarding()) {
-        items << QStringLiteral("Орки у ворот");
-    }
-    if (world_.hasMap()) {
-        items << QStringLiteral("Карта");
-    }
-    if (world_.hasPotion()) {
-        items << QStringLiteral("Зелье");
-    }
-    if (world_.hasKey()) {
-        items << QStringLiteral("Ключ");
-    }
-    items << QStringLiteral("Силы: %1/3").arg(world_.strength());
-    inventoryLabel_->setText(QStringLiteral("СОСТОЯНИЕ  ·  %1").arg(items.join("   •   ")));
+    inventoryLabel_->setText(items.isEmpty()
+        ? QStringLiteral("Пока пусто.")
+        : items.join(QStringLiteral("   •   ")));
 }
 
 void MainWindow::refreshProgress() {

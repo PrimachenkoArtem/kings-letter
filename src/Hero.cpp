@@ -8,20 +8,6 @@ std::string Hero::getName() const {
     return "Герой";
 }
 
-std::string Hero::getGoal() const {
-    if (iteration_ >= 7) {
-        return world_.getBattlePath() ? "Победить колдуна в решающем бою"
-                                      : "Добиться правды и мира с колдуном";
-    }
-    if (iteration_ >= 5) {
-        return "Одолеть колдуна и вернуть золото";
-    }
-    if (iteration_ >= 3) {
-        return "Победить Мордреда и вернуть золото";
-    }
-    return "Вернуть украденное королевское золото";
-}
-
 void Hero::performAction(const std::string& actionId) {
     if (actionId == "fight" && iteration_ == 5) {
         world_.loseStrength(2);

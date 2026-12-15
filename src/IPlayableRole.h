@@ -11,7 +11,6 @@ public:
     virtual ~IPlayableRole() {}
 
     virtual std::string getName() const = 0;
-    virtual std::string getGoal() const = 0;
 
     // Обработка выбранного действия сцены (идентификатор из txt-файла).
     virtual void performAction(const std::string& actionId) = 0;

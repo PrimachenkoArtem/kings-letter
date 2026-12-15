@@ -12,16 +12,6 @@ std::string Villain::getName() const {
     return "Колдун";
 }
 
-std::string Villain::getGoal() const {
-    if (iteration_ >= 6) {
-        return "Подготовить замок и изучить древние книги";
-    }
-    if (iteration_ >= 4) {
-        return "Позвать орков и подготовиться к приходу героя";
-    }
-    return "Решить, дать герою отпор или поговорить";
-}
-
 void Villain::performAction(const std::string& actionId) {
     if (actionId == "resist") {
         world_.setCurrentEnding("wizard_win");
