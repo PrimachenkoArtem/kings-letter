@@ -11,6 +11,7 @@ class World {
 public:
     World();
 
+    // Clears chapter-local state while keeping campaign progress and carryover choices.
     void resetPlaythrough();
     // Сброс флагов сборов итерации 3 при новой попытке (меч сбрасывается в resetPlaythrough).
     void resetForNewAttempt();
@@ -23,13 +24,6 @@ public:
 
     bool hasArmor() const;
     void setHasArmor(bool value);
-
-    bool hasMap() const;
-    void setHasMap(bool value);
-    bool hasPotion() const;
-    void setHasPotion(bool value);
-    bool hasKey() const;
-    void setHasKey(bool value);
 
     bool orcsGuarding() const;
     void setOrcsGuarding(bool value);
@@ -73,9 +67,6 @@ private:
     bool hasSword_;
     bool hasCoinPouch_;
     bool hasArmor_;
-    bool hasMap_;
-    bool hasPotion_;
-    bool hasKey_;
     bool orcsGuarding_;
     int strength_;
     int battleMistakes_;

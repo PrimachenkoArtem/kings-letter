@@ -13,7 +13,6 @@ public:
     explicit Villain(World& world, int iteration = 2);
 
     virtual std::string getName() const;
-    virtual std::string getGoal() const;
     virtual void performAction(const std::string& actionId);
     virtual bool checkWinCondition() const;
     virtual bool checkLoseCondition() const;

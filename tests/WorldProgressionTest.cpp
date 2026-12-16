@@ -115,10 +115,8 @@ int main() {
 
     World stateWorld;
     stateWorld.setHasSword(true);
+    stateWorld.setHasCoinPouch(true);
     stateWorld.setHasArmor(true);
-    stateWorld.setHasMap(true);
-    stateWorld.setHasPotion(true);
-    stateWorld.setHasKey(true);
     stateWorld.setOrcsGuarding(true);
     stateWorld.markLibraryBookRead(1);
     stateWorld.setReadBasementBook(true);
@@ -126,12 +124,11 @@ int main() {
     stateWorld.setBattlePath(false);
     stateWorld.loseStrength(2);
     stateWorld.resetPlaythrough();
-    if (stateWorld.hasSword() || stateWorld.hasArmor() || stateWorld.strength() != 3
-        || !stateWorld.hasMap() || !stateWorld.hasPotion() || !stateWorld.hasKey()
-        || !stateWorld.orcsGuarding()
+    if (stateWorld.hasSword() || stateWorld.hasCoinPouch() || stateWorld.hasArmor()
+        || stateWorld.strength() != 3 || stateWorld.orcsGuarding()
         || stateWorld.libraryBooksRead() != 0 || stateWorld.readBasementBook()
-        || !stateWorld.closedWindow() || stateWorld.getBattlePath()) {
-        std::cerr << "Playthrough reset did not preserve the right long-term state.\n";
+        || stateWorld.closedWindow() || stateWorld.getBattlePath()) {
+        std::cerr << "Playthrough reset did not clear local state and preserve the route.\n";
         return 1;
     }
 

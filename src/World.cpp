@@ -9,9 +9,6 @@ World::World()
     : hasSword_(false)
     , hasCoinPouch_(false)
     , hasArmor_(false)
-    , hasMap_(false)
-    , hasPotion_(false)
-    , hasKey_(false)
     , orcsGuarding_(false)
     , strength_(3)
     , battleMistakes_(0)
@@ -32,6 +29,8 @@ void World::resetForNewAttempt() {
 }
 
 void World::resetPlaythrough() {
+    orcsGuarding_ = false;
+    closedWindow_ = false;
     currentEnding_.clear();
     libraryBooksMask_ = 0;
     readBasementBook_ = false;
@@ -60,30 +59,6 @@ bool World::hasArmor() const {
 
 void World::setHasArmor(bool value) {
     hasArmor_ = value;
-}
-
-bool World::hasMap() const {
-    return hasMap_;
-}
-
-void World::setHasMap(bool value) {
-    hasMap_ = value;
-}
-
-bool World::hasPotion() const {
-    return hasPotion_;
-}
-
-void World::setHasPotion(bool value) {
-    hasPotion_ = value;
-}
-
-bool World::hasKey() const {
-    return hasKey_;
-}
-
-void World::setHasKey(bool value) {
-    hasKey_ = value;
 }
 
 bool World::orcsGuarding() const {
@@ -276,6 +251,11 @@ bool World::load() {
         return false;
     }
 
+    resetPlaythrough();
+    completedEndings_.clear();
+    unlockedIteration_ = 1;
+    battlePath_ = true;
+
     std::string line;
     while (std::getline(in, line)) {
         if (!line.empty() && line[line.size() - 1] == '\r') {
@@ -290,24 +270,8 @@ bool World::load() {
         }
         const std::string key = line.substr(0, eq);
         const std::string value = line.substr(eq + 1);
-        if (key == "has_sword") {
-            hasSword_ = (value == "1");
-        } else if (key == "has_coin_pouch") {
-            hasCoinPouch_ = (value == "1");
-        } else if (key == "has_armor") {
+        if (key == "has_armor") {
             hasArmor_ = (value == "1");
-        } else if (key == "orcs_guarding") {
-            orcsGuarding_ = (value == "1");
-        } else if (key == "has_map") {
-            hasMap_ = (value == "1");
-        } else if (key == "has_potion") {
-            hasPotion_ = (value == "1");
-        } else if (key == "has_key") {
-            hasKey_ = (value == "1");
-        } else if (key == "closed_window") {
-            closedWindow_ = (value == "1");
-        } else if (key == "current_ending") {
-            currentEnding_ = value;
         } else if (key == "completed") {
             completedEndings_ = splitList(value);
         } else if (key == "unlocked_iteration") {
@@ -330,15 +294,7 @@ bool World::save() const {
         return false;
     }
     out << "# Прогресс игры «Письмо короля» (key=value)\n";
-    out << "has_sword=" << (hasSword_ ? 1 : 0) << "\n";
-    out << "has_coin_pouch=" << (hasCoinPouch_ ? 1 : 0) << "\n";
     out << "has_armor=" << (hasArmor_ ? 1 : 0) << "\n";
-    out << "orcs_guarding=" << (orcsGuarding_ ? 1 : 0) << "\n";
-    out << "has_map=" << (hasMap_ ? 1 : 0) << "\n";
-    out << "has_potion=" << (hasPotion_ ? 1 : 0) << "\n";
-    out << "has_key=" << (hasKey_ ? 1 : 0) << "\n";
-    out << "closed_window=" << (closedWindow_ ? 1 : 0) << "\n";
-    out << "current_ending=" << currentEnding_ << "\n";
     out << "completed=" << joinList(completedEndings_) << "\n";
     out << "unlocked_iteration=" << unlockedIteration_ << "\n";
     out << "battle_path=" << (battlePath_ ? 1 : 0) << "\n";

@@ -1,13 +1,5 @@
 # Прогресс игры «Письмо короля» (key=value)
-has_sword=0
-has_coin_pouch=0
 has_armor=0
-orcs_guarding=1
-has_map=1
-has_potion=1
-has_key=1
-closed_window=1
-current_ending=strangle
-completed=strangle,wizard_win,honest_fight,orc_bodyguards,burned,frog_defeat,window_victory,exhausted,no_chance,ending_stay,ending_friendship,ending_battle,ending_defeat,no_preparation,ending_victory
+completed=strangle,wizard_win,honest_fight,orc_bodyguards,burned,frog_defeat,window_victory,exhausted,no_chance,ending_stay,ending_friendship,ending_battle,ending_defeat,no_preparation,ending_victory,ending_mordred_killed,wizard_lose,sleep,slain_melee,too_confident
 unlocked_iteration=7
 battle_path=0

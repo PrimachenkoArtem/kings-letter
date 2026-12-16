@@ -34,9 +34,9 @@ private:
     QWidget* chapterMap_;
     QWidget* gameScreen_;
     QWidget* castleScreen_;
+    QWidget* endingScreen_;
     QGraphicsView* chapterTree_;
     QLabel* progressLabel_;
-    QLabel* sceneContextLabel_;
     QLabel* sceneTitle_;
     QLabel* sceneArt_;
     QLabel* locationMapLabel_;
