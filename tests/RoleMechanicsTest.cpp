@@ -20,6 +20,22 @@ int main() {
         return 1;
     }
 
+    World strangleWorld;
+    Hero strangleHero(strangleWorld, 1);
+    strangleWorld.setCurrentEnding("strangle");
+    if (!strangleHero.checkWinCondition() || strangleHero.checkLoseCondition()) {
+        std::cerr << "Strangling the wizard should count as a hero victory.\n";
+        return 1;
+    }
+
+    World swordVictoryWorld;
+    Hero swordVictoryHero(swordVictoryWorld, 1);
+    swordVictoryWorld.setCurrentEnding("no_chance");
+    if (!swordVictoryHero.checkWinCondition() || swordVictoryHero.checkLoseCondition()) {
+        std::cerr << "Killing the wizard with the sword should count as a hero victory.\n";
+        return 1;
+    }
+
     World booksWorld;
     Villain bookReader(booksWorld, 6);
     bookReader.performAction("book1");

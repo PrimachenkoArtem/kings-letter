@@ -34,6 +34,7 @@
 
 #include <cmath>
 #include <functional>
+#include <map>
 #include <utility>
 #include <vector>
 
@@ -70,8 +71,8 @@ const PlotEnding kPlotEndings[][5] = {
      {"ending_battle", "Выйти на бой", "выбор пути 7А · битва"}},
     {{"ending_victory", "Цикл прерван", "разбил кристалл"},
      {"ending_mordred_killed", "Всё сначала", "добил колдуна"},
-     {"ending_friendship", "Шашлыки", "поверил"},
-     {"ending_dungeon", "Вечное заключение", "предал"},
+     {"ending_friendship", "Дружба", "поверил"},
+     {"ending_dungeon", "Вечное заточение", "предал"},
      {"ending_defeat", "Падение героя", "ошибка в бою"}}
 };
 
@@ -337,6 +338,51 @@ QLabel* makeLabel(const QString& text, const QString& styleClass = QString()) {
     return label;
 }
 
+const QPixmap& heroPortrait() {
+    static const QPixmap portrait(
+        QString::fromStdString(gameDataFile("images/hero.png")));
+    return portrait;
+}
+
+const QPixmap& wizardPortrait() {
+    static const QPixmap portrait(
+        QString::fromStdString(gameDataFile("images/wizard.png")));
+    return portrait;
+}
+
+const char* endingArtworkFile(const std::string& endingId) {
+    static const std::map<std::string, const char*> artworkFiles = {
+        {"burned", "sozhzhen3.png"},
+        {"burned5", "sozhzhen.png"},
+        {"ending_battle", "bitva.png"},
+        {"ending_defeat", "porazhenie_v_boyu.png"},
+        {"ending_dungeon", "podval.png"},
+        {"ending_friendship", "druzhba.png"},
+        {"ending_mordred_killed", "posledniy_udar.png"},
+        {"ending_stay", "zamok.png"},
+        {"ending_victory", "pobeda.png"},
+        {"exhausted", "iznemozhenie.png"},
+        {"frog_defeat", "orki.png"},
+        {"frog_prank", "prank.png"},
+        {"honest_fight", "chestny_boy3.png"},
+        {"no_chance", "bez_shansa.png"},
+        {"no_preparation", "bez_podgotovki.png"},
+        {"orc_bodyguards", "okhrana_orkov.png"},
+        {"paranoia", "paranoia.png"},
+        {"slain_melee", "ubit_v_rukopashnoy3.png"},
+        {"slain_melee5", "ubit_v_rukopashnoy.png"},
+        {"sleep", "son.png"},
+        {"strangle", "udushenie.png"},
+        {"too_confident", "samouverennost.png"},
+        {"window_victory", "okno.png"},
+        {"wizard_lose", "razgovor.png"},
+        {"wizard_win", "otpor.png"}
+    };
+    const std::map<std::string, const char*>::const_iterator it =
+        artworkFiles.find(endingId);
+    return it == artworkFiles.end() ? nullptr : it->second;
+}
+
 QPushButton* makeButton(const QString& text, const QString& styleClass = QString()) {
     QPushButton* button = new QPushButton(text);
     if (!styleClass.isEmpty()) {
@@ -363,6 +409,7 @@ MainWindow::MainWindow()
     , sceneText_(nullptr)
     , inventoryLabel_(nullptr)
     , endingTitle_(nullptr)
+    , endingArt_(nullptr)
     , endingText_(nullptr)
     , castleTitle_(nullptr)
     , castleText_(nullptr)
@@ -397,10 +444,17 @@ MainWindow::MainWindow()
     endingCategory->setWordWrap(false);
     endingPanelLayout->addWidget(endingCategory, 0, Qt::AlignLeft);
     endingTitle_ = makeLabel(QString(), "endingTitle");
+    endingArt_ = makeLabel(QString(), "endingArt");
+    endingArt_->setFixedSize(332, 192);
+    endingArt_->setAlignment(Qt::AlignCenter);
     endingText_ = makeLabel(QString(), "endingText");
     endingText_->setMinimumHeight(260);
     endingPanelLayout->addWidget(endingTitle_);
-    endingPanelLayout->addWidget(endingText_, 1);
+    QHBoxLayout* endingContent = new QHBoxLayout;
+    endingContent->setSpacing(18);
+    endingContent->addWidget(endingArt_, 0, Qt::AlignTop);
+    endingContent->addWidget(endingText_, 1);
+    endingPanelLayout->addLayout(endingContent, 1);
     endingLayout->addWidget(endingPanel, 1, Qt::AlignHCenter);
     QPushButton* menuButton = makeButton(QStringLiteral("Закрыть книгу"), "secondary");
     menuButton->setMaximumWidth(420);
@@ -439,6 +493,8 @@ MainWindow::MainWindow()
         "QLabel[class='art'] { background: transparent; color: #ffd078; "
         "border: 0; border-radius: 0; padding: 10px; "
         "font-family: Menlo, 'Courier New', Arial; font-size: 16px; }"
+        "QLabel[class='endingArt'] { background: #10131d; "
+        "border: 2px solid #ffd078; padding: 2px; }"
         "QLabel[class='story'] { background: transparent; color: #f1f0eb; "
         "border: 0; border-radius: 0; padding: 14px; font-size: 17px; }"
         "QLabel[class='panelLabel'] { color: #ffd078; background: #1b1e2d; "
@@ -493,9 +549,12 @@ QWidget* MainWindow::createMainMenu() {
     layout->setContentsMargins(54, 42, 54, 38);
     layout->setSpacing(18);
 
-    QLabel* seal = makeLabel(QStringLiteral("П"), "seal");
+    QLabel* seal = makeLabel(QString(), "seal");
     seal->setAlignment(Qt::AlignCenter);
     seal->setFixedSize(72, 72);
+    const QPixmap menuIcon(QString::fromStdString(gameDataFile("images/menu_icon.png")));
+    seal->setPixmap(menuIcon.scaled(seal->size(), Qt::KeepAspectRatio,
+                                    Qt::SmoothTransformation));
     layout->addWidget(seal, 0, Qt::AlignHCenter);
     QLabel* eyebrow = makeLabel(QStringLiteral("ЛЕТОПИСЬ КОРОЛЕВСТВА"), "eyebrow");
     eyebrow->setAlignment(Qt::AlignCenter);
@@ -828,7 +887,7 @@ QWidget* MainWindow::createGameScreen() {
     sceneArt_ = makeLabel(QString(), "art");
     sceneArt_->setTextFormat(Qt::PlainText);
     sceneArt_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    sceneArt_->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
+    sceneArt_->setAlignment(Qt::AlignCenter);
     sceneArt_->setWordWrap(false);
     QScrollArea* artScroll = new QScrollArea;
     artScroll->setWidgetResizable(true);
@@ -1021,6 +1080,11 @@ void MainWindow::advanceToScene(const std::string& sceneId) {
             finishEnding(world_.orcsGuarding() ? scene->win_ending : scene->fail_ending);
             return;
         }
+        if (scene->type == "gate_sit") {
+            nextId = world_.closedWindow() && world_.orcsGuarding()
+                ? scene->ok_next : scene->fail_next;
+            continue;
+        }
         if (scene->type == "gate_books") {
             nextId = world_.libraryBooksRead() >= 3 ? scene->ok_next : scene->fail_next;
             continue;
@@ -1050,8 +1114,23 @@ void MainWindow::advanceToScene(const std::string& sceneId) {
 
 void MainWindow::renderScene(const Scene& scene) {
     sceneTitle_->setText(scene.title.empty() ? fromUtf8(scene.id) : fromUtf8(scene.title));
-    sceneArt_->setText(fromUtf8(book_.loadAscii(scene.ascii)));
-    sceneArt_->setVisible(!scene.ascii.empty());
+    const bool isHero = role_ && role_->getName() == "Герой";
+    const bool isWizard = role_ && role_->getName() == "Колдун";
+    if (isHero || isWizard) {
+        const QPixmap& portrait = isHero ? heroPortrait() : wizardPortrait();
+        if (portrait.isNull()) {
+            sceneArt_->setPixmap(QPixmap());
+            sceneArt_->setText(
+                isHero ? QStringLiteral("Не удалось загрузить изображение героя.")
+                       : QStringLiteral("Не удалось загрузить изображение колдуна."));
+        } else {
+            sceneArt_->setPixmap(
+                portrait.scaled(128, 128, Qt::KeepAspectRatio, Qt::FastTransformation));
+        }
+    } else {
+        sceneArt_->setText(fromUtf8(book_.loadAscii(scene.ascii)));
+    }
+    sceneArt_->setVisible(isHero || isWizard || !scene.ascii.empty());
     if (role_ && !scene.location.empty()) {
         locationMapLabel_->setText(
             renderLocationMap(scene, role_->getName() == "Герой", currentIteration_,
@@ -1144,6 +1223,21 @@ void MainWindow::finishEnding(const std::string& endingId) {
         ending = ending.mid(firstLineEnd + 1).trimmed();
     }
     endingTitle_->setText(title);
+    const char* artworkFile = endingArtworkFile(endingId);
+    if (artworkFile) {
+        const QPixmap artwork(QString::fromStdString(
+            gameDataFile(std::string("images/endings/") + artworkFile)));
+        if (artwork.isNull()) {
+            endingArt_->setPixmap(QPixmap());
+            endingArt_->setText(QStringLiteral("Иллюстрация не найдена"));
+        } else {
+            endingArt_->setPixmap(artwork.scaled(
+                320, 180, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        }
+    } else {
+        endingArt_->setPixmap(QPixmap());
+        endingArt_->setText(QStringLiteral("Для этой концовки нет иллюстрации"));
+    }
     endingText_->setText(ending);
     refreshProgress();
     screens_->setCurrentWidget(endingScreen_);

@@ -43,14 +43,14 @@ void Hero::performAction(const std::string& actionId) {
 
 bool Hero::checkWinCondition() const {
     const std::string& e = world_.currentEnding();
-    return e == "honest_fight" || e == "window_victory"
+    return e == "strangle" || e == "no_chance"
+        || e == "honest_fight" || e == "window_victory"
         || e == "ending_victory" || e == "ending_friendship";
 }
 
 bool Hero::checkLoseCondition() const {
     const std::string& e = world_.currentEnding();
-    return e == "sleep" || e == "strangle" || e == "no_chance"
-        || e == "burned" || e == "slain_melee"
+    return e == "sleep" || e == "burned" || e == "slain_melee"
         || e == "exhausted" || e == "frog_defeat"
         || e == "burned5" || e == "slain_melee5"
         || e == "ending_defeat" || e == "ending_dungeon";

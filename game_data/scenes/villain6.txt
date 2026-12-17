@@ -14,17 +14,31 @@ title=Окно
 location=wizard_study
 ascii=castle
 text=Ты видишь гонцов короля на дороге. Герой уже близко.
-actions=next:Далее:next=office_actions
+actions=next:Далее:next=office_actions_gate
 
 [scene:office_actions]
 type=choice
 title=Кабинет колдуна
 location=wizard_study
 ascii=study
-text=Осмотрись, спустись в комнаты или закончи приготовления.
+text=Осмотрись или спустись в комнаты. Чтобы остаться за столом, сначала закрой окно и вызови орков.
+actions=look_around:Осмотреться:next=office_objects
+actions=descend:Спуститься вниз:next=wizard_stairs_down
+
+[scene:office_actions_ready]
+type=choice
+title=Кабинет колдуна
+location=wizard_study
+ascii=study
+text=Окно закрыто, орки на страже. Теперь можно сесть за стол и ждать героя.
 actions=look_around:Осмотреться:next=office_objects
 actions=descend:Спуститься вниз:next=wizard_stairs_down
 actions=sit:Сесть за стол и остаться:ending=ending_stay
+
+[scene:office_actions_gate]
+type=gate_sit
+ok_next=office_actions_ready
+fail_next=office_actions
 
 [scene:office_objects]
 type=choice
@@ -35,8 +49,7 @@ text=В кабинете висят картина, лежит книга зво
 actions=picture:Посмотреть на картину:next=portrait
 actions=phone_book:Посмотреть книгу звонков:next=phone_book
 actions=magophone:Взять магофон:next=magophone
-actions=close_window:Закрыть окно:next=window_closed
-actions=back:Вернуться к выбору:next=office_actions
+actions=back:Вернуться к выбору:next=office_actions_gate
 
 [scene:portrait]
 type=narration
@@ -44,7 +57,7 @@ title=Картина
 location=wizard_study
 ascii=study
 text=На картине молодой колдун стоит рядом со своим отцом у ворот замка.
-actions=next:Далее:next=office_actions
+actions=next:Далее:next=office_actions_gate
 
 [scene:phone_book]
 type=narration
@@ -55,7 +68,7 @@ text=Пиццерия — 1111
 text=Гром — 2222
 text=Грым — 2223
 text=Король — номера нет
-actions=next:Далее:next=office_actions
+actions=next:Далее:next=office_actions_gate
 
 [scene:magophone]
 type=choice
@@ -63,8 +76,8 @@ title=Магофон
 location=wizard_study
 ascii=study
 text=Введи номер из книги звонков.
-actions=dial_number:Ввести номер:next=office_actions
-actions=back:Убрать магофон:next=office_actions
+actions=dial_number:Ввести номер:next=office_actions_gate
+actions=back:Убрать магофон:next=office_actions_gate
 
 [scene:phone_no_answer]
 type=narration
@@ -72,7 +85,7 @@ title=Магофон
 location=wizard_study
 ascii=study
 text=Долгие гудки. На другом конце никто не отвечает.
-actions=next:Далее:next=office_actions
+actions=next:Далее:next=office_actions_gate
 
 [scene:orc_call_1]
 type=narration
@@ -96,7 +109,7 @@ title=Разговор по магофону
 location=wizard_study
 ascii=study
 text=«Держите ворота», — говоришь ты. Орки обещают прибыть вовремя.
-actions=next:Завершить разговор:next=office_actions
+actions=next:Завершить разговор:next=office_actions_gate
 
 [scene:window_closed]
 type=narration
@@ -104,7 +117,7 @@ title=Окно
 location=wizard_study
 ascii=study
 text=Ты закрываешь окно и проверяешь засов.
-actions=close:Далее:next=office_actions
+actions=close:Далее:next=office_actions_gate
 
 [scene:wizard_stairs_down]
 type=narration
@@ -164,7 +177,8 @@ type=room
 title=Алхимическая
 location=wizard_alchemy
 ascii=forge
-text=Котлы и склянки ждут следующего опыта.
+text=Котлы и склянки ждут следующего опыта. Здесь можно закрыть окно во двор.
+actions=close_window:Закрыть окно:next=window_closed
 actions=back:Вернуться в коридор:next=hall_gate
 
 [scene:library]
@@ -208,4 +222,4 @@ title=Лестница
 location=wizard_stairs
 ascii=stairs
 text=Ты поднимаешься обратно в кабинет.
-actions=next:Вернуться к выбору:next=office_actions
+actions=next:Вернуться к выбору:next=office_actions_gate

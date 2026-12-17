@@ -7,6 +7,7 @@ location=wizard_study
 ascii=study
 text=Ты сидишь за столом. Посмотри в окно, чтобы понять, что происходит у замка.
 actions=look_window:Посмотреть в окно:next=window_view
+actions=stay:Остаться за столом:ending=paranoia
 
 [scene:window_view]
 type=narration
@@ -21,20 +22,20 @@ type=choice
 title=Кабинет колдуна
 location=wizard_study
 ascii=study
-text=Гонцы уехали. Осмотрись или спустись в комнаты.
+text=Гонцы уехали. Вдалеке слышен топот копыт. Осмотрись, спустись в комнаты или проигнорируй его.
 actions=look_around:Осмотреться:next=office_objects
 actions=descend:Спуститься вниз:next=wizard_stairs_down
+actions=ignore:Достаточно:next=finish_preparation
 
 [scene:office_actions_returned]
 type=choice
 title=Кабинет колдуна
 location=wizard_study
 ascii=study
-text=Ты вернулся в кабинет. Закончи подготовку или продолжи осмотр.
+text=Ты вернулся в кабинет и слышишь топот копыт у замка. Осмотрись или останься за столом.
 actions=look_around:Осмотреться:next=office_objects
 actions=descend:Спуститься вниз:next=wizard_stairs_down
-actions=sit:Сесть за стол и закончить:next=finish_preparation
-actions=ignore:Не обращать внимания на гонцов:ending=too_confident
+actions=ignore:Достаточно:next=finish_preparation
 
 [scene:office_objects]
 type=choice
@@ -162,4 +163,4 @@ actions=next:Вернуться к выбору:next=office_actions_returned
 [scene:finish_preparation]
 type=gate_orcs
 win_ending=orc_bodyguards
-fail_ending=no_preparation
+fail_ending=too_confident

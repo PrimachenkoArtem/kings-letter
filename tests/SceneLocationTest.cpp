@@ -34,6 +34,26 @@ bool expectActionCount(const SceneBook& book, const char* sceneId, std::size_t c
     return true;
 }
 
+bool expectActionLabel(const SceneBook& book, const char* sceneId, const char* actionId,
+                       const char* label) {
+    const Scene* scene = book.find(sceneId);
+    if (!scene) {
+        std::cerr << "Missing scene " << sceneId << '\n';
+        return false;
+    }
+    for (std::size_t i = 0; i < scene->actions.size(); ++i) {
+        if (scene->actions[i].id == actionId) {
+            if (scene->actions[i].label == label) {
+                return true;
+            }
+            std::cerr << "Unexpected label for " << sceneId << ':' << actionId << '\n';
+            return false;
+        }
+    }
+    std::cerr << "Missing action " << sceneId << ':' << actionId << '\n';
+    return false;
+}
+
 bool expectLocation(const SceneBook& book, const char* sceneId, const char* locationId) {
     const Scene* scene = book.find(sceneId);
     if (scene && scene->location == locationId) {
@@ -75,6 +95,13 @@ int main() {
 
     if (!expectLocation(book, "letter", "home")
         || !expectLocation(book, "clearing", "field")
+        || !expectAction(book, "letter", "next", "choose_weapon")
+        || !expectAction(book, "choose_weapon", "look", "home_search")
+        || !expectAction(book, "choose_weapon", "leave", "clearing")
+        || !expectEnding(book, "choose_weapon", "surrender", "sleep")
+        || !expectAction(book, "home_search", "take_sword", "clearing")
+        || !expectAction(book, "home_search", "leave_home", "clearing")
+        || !expectActionCount(book, "home_search", 2)
         || !expectLocation(book, "castle_gate", "gates")
         || !expectLocation(book, "confront", "wizard")
         || !expectAction(book, "clearing", "look", "field_paths")
@@ -156,7 +183,9 @@ int main() {
         || !expectLocation(hero7Battle, "castle_gate", "gates")
         || !expectActionCount(hero7Battle, "castle_gate", 1)
         || !expectAction(hero7Battle, "castle_gate", "enter", "wizard_room_fresh")
+        || !expectLocation(hero7Battle, "wizard_room_fresh", "gates")
         || !expectAction(hero7Battle, "wizard_room_fresh", "attack", "wizard_attack")
+        || !expectLocation(hero7Battle, "battle_field", "gates")
         || !expectAction(hero7Battle, "battle_field", "next", "battle_round1")) {
         return 1;
     }
@@ -164,10 +193,16 @@ int main() {
         || hero7Battle.find("meet_frog") || hero7Battle.find("window_entry")
         || hero7Battle.find("castle") || hero7Battle.find("corridor")
         || hero7Battle.find("stairs")) {
-        std::cerr << "Chapter 7A should lead directly from the gate to the wizard.\n";
+        std::cerr << "Chapter 7A should keep the final battle outside the castle.\n";
         return 1;
     }
-    if (!expectAction(hero7Battle, "battle_round1", "parry1", "battle_round2")
+    if (!expectLocation(hero7Battle, "battle_round1", "gates")
+        || !expectLocation(hero7Battle, "battle_round2", "gates")
+        || !expectLocation(hero7Battle, "battle_round3", "gates")
+        || !expectLocation(hero7Battle, "battle_round4", "gates")
+        || !expectLocation(hero7Battle, "battle_round5", "gates")
+        || !expectLocation(hero7Battle, "final_blow7", "gates")
+        || !expectAction(hero7Battle, "battle_round1", "parry1", "battle_round2")
         || !expectAction(hero7Battle, "battle_round2", "atk2", "battle_round3")
         || !expectAction(hero7Battle, "battle_round3", "atk3", "battle_round4")
         || !expectAction(hero7Battle, "battle_round4", "parry4", "battle_round5")
@@ -209,15 +244,18 @@ int main() {
     if (!wizard4.loadFromFile(sceneData + "villain4.txt")
         || !expectLocation(wizard4, "office2", "wizard_study")
         || !expectAction(wizard4, "office2", "look_window", "window_view")
+        || !expectEnding(wizard4, "office2", "stay", "paranoia")
         || !expectAction(wizard4, "window_view", "next", "office_actions")
         || !expectAction(wizard4, "office_actions", "look_around", "office_objects")
         || !expectAction(wizard4, "office_actions", "descend", "wizard_stairs_down")
-        || !expectActionCount(wizard4, "office_actions", 2)
+        || !expectAction(wizard4, "office_actions", "ignore", "finish_preparation")
+        || !expectActionLabel(wizard4, "office_actions", "ignore", "Достаточно")
+        || !expectActionCount(wizard4, "office_actions", 3)
         || !expectAction(wizard4, "office_actions_returned", "look_around", "office_objects")
         || !expectAction(wizard4, "office_actions_returned", "descend", "wizard_stairs_down")
-        || !expectAction(wizard4, "office_actions_returned", "sit", "finish_preparation")
-        || !expectEnding(wizard4, "office_actions_returned", "ignore", "too_confident")
-        || !expectActionCount(wizard4, "office_actions_returned", 4)
+        || !expectAction(wizard4, "office_actions_returned", "ignore", "finish_preparation")
+        || !expectActionLabel(wizard4, "office_actions_returned", "ignore", "Достаточно")
+        || !expectActionCount(wizard4, "office_actions_returned", 3)
         || !expectAction(wizard4, "office_objects", "picture", "portrait")
         || !expectAction(wizard4, "office_objects", "phone_book", "phone_book")
         || !expectAction(wizard4, "office_objects", "magophone", "magophone")
@@ -243,7 +281,9 @@ int main() {
         || phoneBook->text.find("2222") == std::string::npos
         || phoneBook->text.find("2223") == std::string::npos
         || phoneBook->text.find("Король — номера нет") == std::string::npos
-        || !orcGate || orcGate->type != "gate_orcs") {
+        || !orcGate || orcGate->type != "gate_orcs"
+        || orcGate->fail_ending != "too_confident"
+        || orcGate->win_ending != "orc_bodyguards") {
         std::cerr << "Chapter 4 should list the phone numbers and finish by checking the orcs.\n";
         return 1;
     }
@@ -252,13 +292,20 @@ int main() {
     if (!wizard6.loadFromFile(sceneData + "villain6.txt")
         || !expectLocation(wizard6, "office3", "wizard_study")
         || !expectAction(wizard6, "office3", "look_window", "window_view")
+        || !expectAction(wizard6, "window_view", "next", "office_actions_gate")
         || !expectAction(wizard6, "office_actions", "look_around", "office_objects")
         || !expectAction(wizard6, "office_actions", "descend", "wizard_stairs_down")
-        || !expectEnding(wizard6, "office_actions", "sit", "ending_stay")
-        || !expectActionCount(wizard6, "office_actions", 3)
-        || !expectAction(wizard6, "office_objects", "close_window", "window_closed")
-        || !expectAction(wizard6, "window_closed", "close", "office_actions")
-        || !expectAction(wizard6, "magophone", "dial_number", "office_actions")
+        || !expectActionCount(wizard6, "office_actions", 2)
+        || !expectAction(wizard6, "office_actions_ready", "look_around", "office_objects")
+        || !expectAction(wizard6, "office_actions_ready", "descend", "wizard_stairs_down")
+        || !expectEnding(wizard6, "office_actions_ready", "sit", "ending_stay")
+        || !expectActionCount(wizard6, "office_actions_ready", 3)
+        || !expectAction(wizard6, "alchemy", "close_window", "window_closed")
+        || !expectActionCount(wizard6, "office_objects", 4)
+        || !expectAction(wizard6, "window_closed", "close", "office_actions_gate")
+        || !expectAction(wizard6, "magophone", "dial_number", "office_actions_gate")
+        || !expectAction(wizard6, "orc_call_3", "next", "office_actions_gate")
+        || !expectAction(wizard6, "phone_no_answer", "next", "office_actions_gate")
         || !expectAction(wizard6, "wizard_stairs_down", "next", "hall_gate")
         || !expectLocation(wizard6, "library", "wizard_library")
         || !expectLocation(wizard6, "basement", "wizard_basement")
@@ -271,6 +318,13 @@ int main() {
         || !expectAction(wizard6, "basement", "read_book", "read_basement_book")
         || !expectAction(wizard6, "read_basement_book", "next", "hall_gate")
         || !expectEnding(wizard6, "hall_ready", "meet", "ending_battle")) {
+        return 1;
+    }
+    const Scene* sitGate = wizard6.find("office_actions_gate");
+    if (!sitGate || sitGate->type != "gate_sit"
+        || sitGate->ok_next != "office_actions_ready"
+        || sitGate->fail_next != "office_actions") {
+        std::cerr << "The chapter 6 sitting choice should require a closed window and orc guards.\n";
         return 1;
     }
     const Scene* booksGate = wizard6.find("hall_gate");
