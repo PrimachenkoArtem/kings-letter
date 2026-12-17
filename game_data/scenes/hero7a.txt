@@ -87,87 +87,88 @@ actions=leave_forge:Уйти:next=field_paths
 
 [scene:castle_gate]
 type=choice
-title=Вход в замок
+title=У ворот замка
 location=gates
 ascii=castle
-text=У ворот тихо. Ты входишь в замок — прямо у входа тебя уже ждёт колдун.
+text=У ворот тихо. Колдун ждёт тебя снаружи, у дверей замка.
 text=Он поднимает посох, и битва начинается.
-actions=enter:Войти в замок:next=wizard_room_fresh
+actions=enter:Подойти к колдуну у дверей:next=wizard_room_fresh
 
 [scene:wizard_room_fresh]
 type=choice
-title=Колдун у входа
-location=wizard
-ascii=wizard
-text=Колдун не даёт пройти дальше. Перед тобой решающий бой.
+title=У дверей замка
+location=gates
+ascii=castle
+text=Ты остаёшься снаружи, перед дверями замка. Колдун преграждает путь.
+text=Перед тобой решающий бой.
 actions=attack:Начать бой:next=wizard_attack
 
 [scene:wizard_attack]
 type=gate_armor
-location=wizard
+location=gates
 fail_ending=burned
 ok_next=battle_field
 
 [scene:battle_field]
 type=narration
-title=Решающий бой
-location=wizard
-ascii=wizard
-text=Ты бросаешься в бой. Колдун кружит посохом, и воздух наполняется
+title=Решающий бой у ворот
+location=gates
+ascii=castle
+text=Ты бросаешься в бой у дверей замка. Колдун кружит посохом, и воздух наполняется
 text=треском разрядов.
 actions=next:Начать бой:next=battle_round1
 
 [scene:battle_round1]
 type=choice
 title=Раунд 1
-location=wizard
-ascii=wizard
-text=Колдун замахивается, в руках вспыхивает огонь.
+location=gates
+ascii=castle
+text=У дверей замка колдун замахивается, в руках вспыхивает огонь.
 actions=atk1:Атаковать:next=battle_round2
 actions=parry1:Парировать:next=battle_round2
 
 [scene:battle_round2]
 type=choice
 title=Раунд 2
-location=wizard
-ascii=wizard
-text=Колдун призывает водяной вихрь — волна несётся на тебя.
+location=gates
+ascii=castle
+text=Колдун призывает водяной вихрь — волна несётся на тебя у самых ворот.
 actions=atk2:Атаковать:next=battle_round3
 actions=parry2:Парировать:next=battle_round3
 
 [scene:battle_round3]
 type=choice
 title=Раунд 3
-location=wizard
-ascii=wizard
-text=Колдун заряжает молнию — небо над полем чернеет.
+location=gates
+ascii=castle
+text=Колдун заряжает молнию — небо над замком чернеет.
 actions=atk3:Атаковать:next=battle_round4
 actions=parry3:Парировать:next=battle_round4
 
 [scene:battle_round4]
 type=choice
 title=Раунд 4
-location=wizard
-ascii=wizard
-text=Колдун поднимает камни из земли — они летят как снаряды.
+location=gates
+ascii=castle
+text=Колдун поднимает камни с земли у ворот — они летят как снаряды.
 actions=atk4:Атаковать:next=battle_round5
 actions=parry4:Парировать:next=battle_round5
 
 [scene:battle_round5]
 type=choice
 title=Раунд 5
-location=wizard
-ascii=wizard
-text=Колдун создаёт вихрь ветра — последний, решающий.
+location=gates
+ascii=castle
+text=Колдун создаёт вихрь ветра у дверей замка — последний, решающий.
 actions=atk5:Атаковать:next=final_blow7
 actions=parry5:Парировать:next=final_blow7
 
 [scene:final_blow7]
 type=narration
-title=Последний удар
-location=wizard
+title=Последний удар у ворот
+location=gates
 ascii=armor
-text=Колдун пятится к заборчику. Он указывает на Элеонору у камня —
+text=Колдун пятится от дверей замка. Он указывает на Элеонору у камня —
 text=на её спине мерцает кристалл. Время последнего удара.
 actions=crystal:Разбить кристалл на спине Элеоноры:ending=ending_victory
 actions=kill:Добить Мордреда:ending=ending_mordred_killed

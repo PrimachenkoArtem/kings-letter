@@ -17,10 +17,19 @@ type=choice
 title=Дом героя
 location=home
 ascii=letter
-text=У двери лежит отцовский меч. Можно взять его или отправиться в путь без оружия.
-actions=take_sword:Взять меч и выйти:next=clearing
-actions=no_sword:Идти без меча:next=clearing
+text=У двери лежит отцовский меч. Можно осмотреться в доме или сразу выйти.
+actions=look:Осмотреться:next=home_search
+actions=leave:Выйти:next=clearing
 actions=surrender:Сдаться и забыть приказ:ending=sleep
+
+[scene:home_search]
+type=choice
+title=Дом героя
+location=home
+ascii=letter
+text=Ты осматриваешь дом. На стуле лежит отцовский меч.
+actions=take_sword:Взять меч и выйти:next=clearing
+actions=leave_home:Выйти без меча:next=clearing
 
 [scene:clearing]
 type=choice

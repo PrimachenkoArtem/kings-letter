@@ -43,6 +43,7 @@ private:
     QLabel* sceneText_;
     QLabel* inventoryLabel_;
     QLabel* endingTitle_;
+    QLabel* endingArt_;
     QLabel* endingText_;
     QLabel* castleTitle_;
     QLabel* castleText_;

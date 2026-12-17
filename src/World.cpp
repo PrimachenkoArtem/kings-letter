@@ -166,7 +166,7 @@ const std::vector<std::string>& World::completedEndings() const {
 }
 
 int World::nextIterationForEnding(const std::string& id) {
-    if (id == "no_chance") {
+    if (id == "strangle" || id == "no_chance") {
         return 2;
     }
     if (id == "iteration_2_complete" || id == "wizard_win") {

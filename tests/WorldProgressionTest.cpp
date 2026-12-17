@@ -25,6 +25,11 @@ int main() {
     if (!expectIteration(world, 1, "sleep")) {
         return 1;
     }
+    World strangleWorld;
+    strangleWorld.markEndingCompleted("strangle");
+    if (!expectIteration(strangleWorld, 2, "strangle")) {
+        return 1;
+    }
     world.markEndingCompleted("no_chance");
     if (!expectIteration(world, 2, "no_chance")) {
         return 1;
