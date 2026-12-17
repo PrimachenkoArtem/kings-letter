@@ -1,12 +1,11 @@
 # Итерация 1 — путь Героя
-# Формат: [scene:id], type, title, ascii, text, actions
+# Формат: [scene:id], type, title, text, actions
 # actions=id:подпись:next=сцена  или  actions=id:подпись:ending=концовка
 
 [scene:letter]
 type=narration
 title=Дом героя
 location=home
-ascii=letter
 text=Гонцы стучат в дверь до рассвета. На пергаменте — королевская печать.
 text=«Золото казны похищено. Колдун укрылся в северном замке. Верни сокровище —
 text=или не возвращайся». Подпись дрожит, будто писали в спешке.
@@ -16,7 +15,6 @@ actions=next:Собраться и выйти:next=choose_weapon
 type=choice
 title=Дом героя
 location=home
-ascii=letter
 text=У двери лежит отцовский меч. Можно осмотреться в доме или сразу выйти.
 actions=look:Осмотреться:next=home_search
 actions=leave:Выйти:next=clearing
@@ -26,7 +24,6 @@ actions=surrender:Сдаться и забыть приказ:ending=sleep
 type=choice
 title=Дом героя
 location=home
-ascii=letter
 text=Ты осматриваешь дом. На стуле лежит отцовский меч.
 actions=take_sword:Взять меч и выйти:next=clearing
 actions=leave_home:Выйти без меча:next=clearing
@@ -35,7 +32,6 @@ actions=leave_home:Выйти без меча:next=clearing
 type=choice
 title=Поле
 location=field
-ascii=meadow
 text=Тропа выводит на поляну. Ветер качает высокую траву, вдали чернеет зубчатый
 text=силуэт замка. Птицы смолкают, будто кто-то слушает каждый шаг.
 actions=look:Осмотреться:next=field_paths
@@ -45,7 +41,6 @@ actions=to_gate:Идти к воротам замка:next=castle_gate
 type=choice
 title=Поле
 location=field
-ascii=meadow
 text=Осмотревшись, герой видит дорогу к воротам замка. Других путей нет.
 actions=to_gate:Продолжить путь к воротам:next=castle_gate
 
@@ -53,7 +48,6 @@ actions=to_gate:Продолжить путь к воротам:next=castle_gate
 type=choice
 title=Ворота замка
 location=gates
-ascii=castle
 text=Перед героем возвышаются ворота. Можно осмотреть следы у входа или войти внутрь.
 actions=look:Осмотреться у ворот:next=gate_inspect
 actions=enter:Войти в замок:next=castle
@@ -62,7 +56,6 @@ actions=enter:Войти в замок:next=castle
 type=narration
 title=У ворот замка
 location=gates
-ascii=castle
 text=На камне видны следы волочения сундуков. Золото действительно пронесли внутрь.
 actions=enter:Войти в замок:next=castle
 
@@ -70,7 +63,6 @@ actions=enter:Войти в замок:next=castle
 type=choice
 title=Замок
 location=castle
-ascii=castle
 text=Внутри пахнет гарью и старым воском. Доступны только общий осмотр и лестница наверх;
 text=в комнаты герой не заходит.
 actions=look:Осмотреться в замке:next=castle_inspect
@@ -80,7 +72,6 @@ actions=stairs:Подняться по лестнице:next=stairs
 type=narration
 title=Замок
 location=castle
-ascii=castle
 text=Факелы горят ровно, без сквозняка — магия удерживает пламя. Впереди лестница,
 text=ведущая к комнате колдуна. Двери боковых комнат закрыты.
 actions=stairs:Подняться по лестнице:next=stairs
@@ -89,7 +80,6 @@ actions=stairs:Подняться по лестнице:next=stairs
 type=narration
 title=Лестница
 location=stairs
-ascii=stairs
 text=Ступени крутые, винтом. С каждым пролётом воздух гуще. Наверху слышен шорох
 text=страниц и тихий смех. Колдун знает, что вы пришли.
 actions=next:Подняться к колдуну:next=confront
@@ -98,7 +88,6 @@ actions=next:Подняться к колдуну:next=confront
 type=choice
 title=Колдун
 location=wizard
-ascii=wizard
 text=В зале за столом сидит колдун. Груды золота отбрасывают тёплый свет.
 text=Он поднимает руку. Герой не отступает и должен атаковать.
 actions=attack:Атаковать:next=attack_resolve

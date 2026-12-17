@@ -61,8 +61,6 @@ bool SceneBook::loadFromFile(const std::string& path) {
             current.title = value;
         } else if (key == "location") {
             current.location = value;
-        } else if (key == "ascii") {
-            current.ascii = value;
         } else if (key == "text") {
             if (!current.text.empty()) {
                 current.text += "\n";
@@ -116,19 +114,6 @@ const Scene* SceneBook::find(const std::string& id) const {
         return 0;
     }
     return &it->second;
-}
-
-std::string SceneBook::loadAscii(const std::string& name) const {
-    if (name.empty()) {
-        return "";
-    }
-    std::ifstream in(gameDataFile(std::string("ascii/") + name + ".txt").c_str());
-    if (!in) {
-        return "";
-    }
-    std::ostringstream oss;
-    oss << in.rdbuf();
-    return oss.str();
 }
 
 std::string SceneBook::loadEnding(const std::string& id) const {

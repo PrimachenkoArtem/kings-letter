@@ -398,6 +398,7 @@ MainWindow::MainWindow()
     , screens_(new QStackedWidget)
     , mainMenu_(nullptr)
     , chapterMap_(nullptr)
+    , backstoryPage_(nullptr)
     , gameScreen_(nullptr)
     , castleScreen_(nullptr)
     , endingScreen_(nullptr)
@@ -424,6 +425,7 @@ MainWindow::MainWindow()
     world_.load();
     mainMenu_ = createMainMenu();
     chapterMap_ = createChapterMap();
+    backstoryPage_ = createBackstoryPage();
     gameScreen_ = createGameScreen();
     castleScreen_ = createCastleScreen();
     endingScreen_ = new QWidget;
@@ -463,6 +465,7 @@ MainWindow::MainWindow()
 
     screens_->addWidget(mainMenu_);
     screens_->addWidget(chapterMap_);
+    screens_->addWidget(backstoryPage_);
     screens_->addWidget(gameScreen_);
     screens_->addWidget(castleScreen_);
     screens_->addWidget(endingScreen_);
@@ -580,16 +583,16 @@ QWidget* MainWindow::createMainMenu() {
     playButton->setFixedWidth(500);
     layout->addWidget(playButton, 0, Qt::AlignHCenter);
     QPushButton* chaptersButton = makeButton(QStringLiteral("Летопись"), "secondary");
-    chaptersButton->setFixedWidth(440);
-    layout->addWidget(chaptersButton, 0, Qt::AlignHCenter);
+    QPushButton* backstoryButton = makeButton(QStringLiteral("Предыстория"), "secondary");
+    QHBoxLayout* secondaryButtons = new QHBoxLayout;
+    secondaryButtons->setSpacing(18);
+    secondaryButtons->addWidget(chaptersButton, 1);
+    secondaryButtons->addWidget(backstoryButton, 1);
+    layout->addLayout(secondaryButtons);
 
     progressLabel_ = makeLabel(QString(), "progress");
     progressLabel_->setAlignment(Qt::AlignCenter);
     layout->addWidget(progressLabel_);
-    QLabel* saveNote = makeLabel(QStringLiteral("Главы и концовки сохраняются."));
-    saveNote->setProperty("class", "muted");
-    saveNote->setAlignment(Qt::AlignCenter);
-    layout->addWidget(saveNote);
 
     pageLayout->addWidget(card, 0, Qt::AlignHCenter);
     pageLayout->addStretch(1);
@@ -599,6 +602,9 @@ QWidget* MainWindow::createMainMenu() {
     });
     connect(chaptersButton, &QPushButton::clicked, this, [this]() {
         screens_->setCurrentWidget(chapterMap_);
+    });
+    connect(backstoryButton, &QPushButton::clicked, this, [this]() {
+        screens_->setCurrentWidget(backstoryPage_);
     });
     return page;
 }
@@ -611,9 +617,6 @@ QWidget* MainWindow::createChapterMap() {
     QPushButton* backButton = makeButton(QStringLiteral("←  Закрыть книгу"), "back");
     layout->addWidget(backButton, 0, Qt::AlignLeft);
     layout->addWidget(makeLabel(QStringLiteral("Летопись"), "sectionTitle"));
-    layout->addWidget(makeLabel(
-        QStringLiteral("Главы расположены в одну линию, а концовки каждой главы собраны столбиком справа. Прокручивайте карту по горизонтали."),
-        "muted"));
 
     chapterTree_ = new QGraphicsView;
     chapterTree_->setScene(new QGraphicsScene(chapterTree_));
@@ -633,6 +636,51 @@ QWidget* MainWindow::createChapterMap() {
         "background: #596f89; border-radius: 0; min-width: 24px; min-height: 24px; }"));
     layout->addWidget(chapterTree_, 1);
     rebuildChapterTree();
+
+    connect(backButton, &QPushButton::clicked, this, [this]() {
+        screens_->setCurrentWidget(mainMenu_);
+    });
+    return page;
+}
+
+QWidget* MainWindow::createBackstoryPage() {
+    QWidget* page = new QWidget;
+    QVBoxLayout* layout = new QVBoxLayout(page);
+    layout->setContentsMargins(32, 24, 32, 28);
+    layout->setSpacing(18);
+
+    QPushButton* backButton = makeButton(QStringLiteral("←  В главное меню"), "back");
+    layout->addWidget(backButton, 0, Qt::AlignLeft);
+    layout->addWidget(makeLabel(QStringLiteral("Предыстория"), "sectionTitle"));
+
+    QFrame* panel = new QFrame;
+    panel->setObjectName(QStringLiteral("endingPanel"));
+    QVBoxLayout* panelLayout = new QVBoxLayout(panel);
+    panelLayout->setContentsMargins(32, 28, 32, 28);
+    QLabel* story = makeLabel(QString(), "story");
+    story->setTextFormat(Qt::RichText);
+    story->setText(QStringLiteral(
+        "<p><b>Королевство</b><br>"
+        "Королевство лежит между морем и северными холмами. Король правит им давно "
+        "и не любит, когда ему возражают. При дворе его слушаются все, кроме тех, "
+        "кто когда-то осмелился сказать «нет».</p>"
+        "<p><b>Колдун</b><br>"
+        "Мордред служил при дворе магом. Он читал книги, считал звёзды и учил "
+        "королевскую дочь разбирать их знаки. Потом поссорился с королём, и тот "
+        "изгнал его на север. С тех пор колдун живёт в старом замке на холме, пьёт "
+        "чай по вечерам и не выходит к людям. Про него в деревне рассказывают "
+        "страшное, но никто не видел его дольше минуты.</p>"
+        "<p><b>Рыцарь</b><br>"
+        "У подножия холма живёт Эдвард. Он не умён, зато храбр и честен. Он верит "
+        "каждому слову короля: сказали идти, значит, идёт. Вопросов он не задаёт.</p>"
+        "<p><b>Пропажа</b><br>"
+        "Однажды утром во дворце опустели сундуки с казной. Принцессу в тот же день "
+        "перестали видеть на балконе, и придворные шепчутся, что она больна. Король "
+        "молчит, а к вечеру в деревню скачут гонцы с письмом.</p>"));
+    story->setWordWrap(true);
+    story->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    panelLayout->addWidget(story);
+    layout->addWidget(panel, 1);
 
     connect(backButton, &QPushButton::clicked, this, [this]() {
         screens_->setCurrentWidget(mainMenu_);
@@ -1128,9 +1176,9 @@ void MainWindow::renderScene(const Scene& scene) {
                 portrait.scaled(128, 128, Qt::KeepAspectRatio, Qt::FastTransformation));
         }
     } else {
-        sceneArt_->setText(fromUtf8(book_.loadAscii(scene.ascii)));
+        sceneArt_->clear();
     }
-    sceneArt_->setVisible(isHero || isWizard || !scene.ascii.empty());
+    sceneArt_->setVisible(isHero || isWizard);
     if (role_ && !scene.location.empty()) {
         locationMapLabel_->setText(
             renderLocationMap(scene, role_->getName() == "Герой", currentIteration_,
