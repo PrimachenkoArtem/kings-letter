@@ -4,7 +4,6 @@
 type=choice
 title=Кабинет колдуна
 location=wizard_study
-ascii=study
 text=Колдун спокойно сидит в кабинете. В комнату заходит герой.
 text=Выбери: дать отпор или попытаться поговорить.
 actions=resist:Дать отпор:ending=wizard_win

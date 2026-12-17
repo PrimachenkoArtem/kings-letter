@@ -4,7 +4,6 @@
 type=choice
 title=Кабинет колдуна
 location=wizard_study
-ascii=study
 text=Ты сидишь за столом. Посмотри в окно, чтобы понять, что происходит у замка.
 actions=look_window:Посмотреть в окно:next=window_view
 actions=stay:Остаться за столом:ending=paranoia
@@ -13,7 +12,6 @@ actions=stay:Остаться за столом:ending=paranoia
 type=narration
 title=Окно
 location=wizard_study
-ascii=castle
 text=Ты видишь гонцов короля. Они скачут по дороге в сторону деревни.
 actions=next:Далее:next=office_actions
 
@@ -21,7 +19,6 @@ actions=next:Далее:next=office_actions
 type=choice
 title=Кабинет колдуна
 location=wizard_study
-ascii=study
 text=Гонцы уехали. Вдалеке слышен топот копыт. Осмотрись, спустись в комнаты или проигнорируй его.
 actions=look_around:Осмотреться:next=office_objects
 actions=descend:Спуститься вниз:next=wizard_stairs_down
@@ -31,7 +28,6 @@ actions=ignore:Достаточно:next=finish_preparation
 type=choice
 title=Кабинет колдуна
 location=wizard_study
-ascii=study
 text=Ты вернулся в кабинет и слышишь топот копыт у замка. Осмотрись или останься за столом.
 actions=look_around:Осмотреться:next=office_objects
 actions=descend:Спуститься вниз:next=wizard_stairs_down
@@ -41,7 +37,6 @@ actions=ignore:Достаточно:next=finish_preparation
 type=choice
 title=Кабинет колдуна
 location=wizard_study
-ascii=study
 text=В кабинете висят картина, лежит книга звонков и стоит магофон.
 actions=picture:Посмотреть на картину:next=portrait
 actions=phone_book:Посмотреть книгу звонков:next=phone_book
@@ -52,7 +47,6 @@ actions=back:Вернуться к выбору:next=office_actions_returned
 type=narration
 title=Картина
 location=wizard_study
-ascii=study
 text=На картине молодой колдун стоит рядом со своим отцом у ворот замка.
 actions=next:Далее:next=office_objects
 
@@ -60,7 +54,6 @@ actions=next:Далее:next=office_objects
 type=narration
 title=Книга звонков
 location=wizard_study
-ascii=study
 text=Пиццерия — 1111
 text=Гром — 2222
 text=Грым — 2223
@@ -71,7 +64,6 @@ actions=next:Далее:next=office_objects
 type=choice
 title=Магофон
 location=wizard_study
-ascii=study
 text=Введи номер из книги звонков.
 actions=dial_number:Ввести номер:next=office_objects
 actions=back:Убрать магофон:next=office_objects
@@ -80,7 +72,6 @@ actions=back:Убрать магофон:next=office_objects
 type=narration
 title=Магофон
 location=wizard_study
-ascii=study
 text=Долгие гудки. На другом конце никто не отвечает.
 actions=next:Далее:next=office_objects
 
@@ -88,7 +79,6 @@ actions=next:Далее:next=office_objects
 type=narration
 title=Разговор по магофону
 location=wizard_study
-ascii=study
 text=В трубке раздаётся голос Грома: «Босс, наконец-то! Мы на связи».
 actions=next:Далее:next=orc_call_2
 
@@ -96,7 +86,6 @@ actions=next:Далее:next=orc_call_2
 type=narration
 title=Разговор по магофону
 location=wizard_study
-ascii=study
 text=Грым перебивает брата: «Скажи только слово — и мы будем у ворот».
 actions=call_orcs:Далее:next=orc_call_3
 
@@ -104,7 +93,6 @@ actions=call_orcs:Далее:next=orc_call_3
 type=narration
 title=Разговор по магофону
 location=wizard_study
-ascii=study
 text=«Держите ворота», — говоришь ты. Орки обещают прибыть вовремя.
 actions=next:Завершить разговор:next=office_actions_returned
 
@@ -112,7 +100,6 @@ actions=next:Завершить разговор:next=office_actions_returned
 type=narration
 title=Лестница
 location=wizard_stairs
-ascii=stairs
 text=Ты спускаешься в коридор нижнего этажа.
 actions=next:Выйти в коридор:next=hall
 
@@ -120,7 +107,6 @@ actions=next:Выйти в коридор:next=hall
 type=choice
 title=Коридор
 location=wizard_hall
-ascii=corridor
 text=Выбери комнату для осмотра или поднимись обратно в кабинет.
 actions=basement:Зайти в подвал:next=basement
 actions=alchemy:Зайти в алхимическую:next=alchemy
@@ -131,7 +117,6 @@ actions=upstairs:Подняться в кабинет:next=wizard_stairs_up
 type=room
 title=Подвал
 location=wizard_basement
-ascii=corridor
 text=Сырые каменные стены, бочки и редкие капли воды.
 actions=back:Вернуться в коридор:next=hall
 
@@ -139,7 +124,6 @@ actions=back:Вернуться в коридор:next=hall
 type=room
 title=Алхимическая
 location=wizard_alchemy
-ascii=forge
 text=Котлы и пустые склянки покрыты тонким слоем пыли.
 actions=back:Вернуться в коридор:next=hall
 
@@ -147,7 +131,6 @@ actions=back:Вернуться в коридор:next=hall
 type=room
 title=Библиотека
 location=wizard_library
-ascii=study
 text=На полках стоят книги по магии и истории замка.
 actions=read:Продолжить чтение:ending=paranoia
 actions=back:Вернуться в коридор:next=hall
@@ -156,7 +139,6 @@ actions=back:Вернуться в коридор:next=hall
 type=narration
 title=Лестница
 location=wizard_stairs
-ascii=stairs
 text=Ты поднимаешься обратно в кабинет.
 actions=next:Вернуться к выбору:next=office_actions_returned
 

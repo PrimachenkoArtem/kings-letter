@@ -4,7 +4,6 @@
 type=choice
 title=Кабинет колдуна
 location=wizard_study
-ascii=study
 text=Герой скоро придёт. Посмотри в окно, чтобы узнать, где он сейчас.
 actions=look_window:Посмотреть в окно:next=window_view
 
@@ -12,7 +11,6 @@ actions=look_window:Посмотреть в окно:next=window_view
 type=narration
 title=Окно
 location=wizard_study
-ascii=castle
 text=Ты видишь гонцов короля на дороге. Герой уже близко.
 actions=next:Далее:next=office_actions_gate
 
@@ -20,7 +18,6 @@ actions=next:Далее:next=office_actions_gate
 type=choice
 title=Кабинет колдуна
 location=wizard_study
-ascii=study
 text=Осмотрись или спустись в комнаты. Чтобы остаться за столом, сначала закрой окно и вызови орков.
 actions=look_around:Осмотреться:next=office_objects
 actions=descend:Спуститься вниз:next=wizard_stairs_down
@@ -29,7 +26,6 @@ actions=descend:Спуститься вниз:next=wizard_stairs_down
 type=choice
 title=Кабинет колдуна
 location=wizard_study
-ascii=study
 text=Окно закрыто, орки на страже. Теперь можно сесть за стол и ждать героя.
 actions=look_around:Осмотреться:next=office_objects
 actions=descend:Спуститься вниз:next=wizard_stairs_down
@@ -44,7 +40,6 @@ fail_next=office_actions
 type=choice
 title=Кабинет колдуна
 location=wizard_study
-ascii=study
 text=В кабинете висят картина, лежит книга звонков и стоит магофон.
 actions=picture:Посмотреть на картину:next=portrait
 actions=phone_book:Посмотреть книгу звонков:next=phone_book
@@ -55,7 +50,6 @@ actions=back:Вернуться к выбору:next=office_actions_gate
 type=narration
 title=Картина
 location=wizard_study
-ascii=study
 text=На картине молодой колдун стоит рядом со своим отцом у ворот замка.
 actions=next:Далее:next=office_actions_gate
 
@@ -63,7 +57,6 @@ actions=next:Далее:next=office_actions_gate
 type=narration
 title=Книга звонков
 location=wizard_study
-ascii=study
 text=Пиццерия — 1111
 text=Гром — 2222
 text=Грым — 2223
@@ -74,7 +67,6 @@ actions=next:Далее:next=office_actions_gate
 type=choice
 title=Магофон
 location=wizard_study
-ascii=study
 text=Введи номер из книги звонков.
 actions=dial_number:Ввести номер:next=office_actions_gate
 actions=back:Убрать магофон:next=office_actions_gate
@@ -83,7 +75,6 @@ actions=back:Убрать магофон:next=office_actions_gate
 type=narration
 title=Магофон
 location=wizard_study
-ascii=study
 text=Долгие гудки. На другом конце никто не отвечает.
 actions=next:Далее:next=office_actions_gate
 
@@ -91,7 +82,6 @@ actions=next:Далее:next=office_actions_gate
 type=narration
 title=Разговор по магофону
 location=wizard_study
-ascii=study
 text=В трубке раздаётся голос Грома: «Босс, наконец-то! Мы на связи».
 actions=next:Далее:next=orc_call_2
 
@@ -99,7 +89,6 @@ actions=next:Далее:next=orc_call_2
 type=narration
 title=Разговор по магофону
 location=wizard_study
-ascii=study
 text=Грым перебивает брата: «Скажи только слово — и мы будем у ворот».
 actions=call_orcs:Далее:next=orc_call_3
 
@@ -107,7 +96,6 @@ actions=call_orcs:Далее:next=orc_call_3
 type=narration
 title=Разговор по магофону
 location=wizard_study
-ascii=study
 text=«Держите ворота», — говоришь ты. Орки обещают прибыть вовремя.
 actions=next:Завершить разговор:next=office_actions_gate
 
@@ -115,7 +103,6 @@ actions=next:Завершить разговор:next=office_actions_gate
 type=narration
 title=Окно
 location=wizard_study
-ascii=study
 text=Ты закрываешь окно и проверяешь засов.
 actions=close:Далее:next=office_actions_gate
 
@@ -123,7 +110,6 @@ actions=close:Далее:next=office_actions_gate
 type=narration
 title=Лестница
 location=wizard_stairs
-ascii=stairs
 text=Ты спускаешься в коридор нижнего этажа.
 actions=next:Выйти в коридор:next=hall_gate
 
@@ -136,7 +122,6 @@ fail_next=hall
 type=choice
 title=Коридор
 location=wizard_hall
-ascii=corridor
 text=Выбери комнату для осмотра или поднимись обратно в кабинет.
 actions=basement:Зайти в подвал:next=basement
 actions=alchemy:Зайти в алхимическую:next=alchemy
@@ -147,7 +132,6 @@ actions=upstairs:Подняться в кабинет:next=wizard_stairs_up
 type=choice
 title=Коридор
 location=wizard_hall
-ascii=corridor
 text=Ты изучил все четыре книги. Теперь можно пойти навстречу герою.
 actions=meet:Пойти навстречу герою:ending=ending_battle
 actions=basement:Зайти в подвал:next=basement
@@ -159,7 +143,6 @@ actions=upstairs:Подняться в кабинет:next=wizard_stairs_up
 type=room
 title=Подвал
 location=wizard_basement
-ascii=corridor
 text=За решёткой лежит четвёртая книга с древним заклинанием.
 actions=read_book:Изучить книгу:next=read_basement_book
 actions=back:Вернуться в коридор:next=hall_gate
@@ -168,7 +151,6 @@ actions=back:Вернуться в коридор:next=hall_gate
 type=narration
 title=Подвал
 location=wizard_basement
-ascii=corridor
 text=Ты прочитал четвёртую книгу. Теперь знаешь, как победить героя.
 actions=next:Далее:next=hall_gate
 
@@ -176,7 +158,6 @@ actions=next:Далее:next=hall_gate
 type=room
 title=Алхимическая
 location=wizard_alchemy
-ascii=forge
 text=Котлы и склянки ждут следующего опыта. Здесь можно закрыть окно во двор.
 actions=close_window:Закрыть окно:next=window_closed
 actions=back:Вернуться в коридор:next=hall_gate
@@ -185,7 +166,6 @@ actions=back:Вернуться в коридор:next=hall_gate
 type=choice
 title=Библиотека
 location=wizard_library
-ascii=study
 text=Изучи все три книги, чтобы открыть путь к четвёртой книге в подвале.
 actions=book1:Прочитать первую книгу:next=library_book1
 actions=book2:Прочитать вторую книгу:next=library_book2
@@ -196,7 +176,6 @@ actions=back:Вернуться в коридор:next=hall_gate
 type=narration
 title=Первая книга
 location=wizard_library
-ascii=study
 text=В первой книге описаны ритуалы призыва и защиты замка.
 actions=next:Далее:next=library
 
@@ -204,7 +183,6 @@ actions=next:Далее:next=library
 type=narration
 title=Вторая книга
 location=wizard_library
-ascii=study
 text=Во второй книге собраны истории о магах, переживших осаду.
 actions=next:Далее:next=library
 
@@ -212,7 +190,6 @@ actions=next:Далее:next=library
 type=narration
 title=Третья книга
 location=wizard_library
-ascii=study
 text=Третья книга раскрывает заклинание, способное остановить героя.
 actions=next:Далее:next=library
 
@@ -220,6 +197,5 @@ actions=next:Далее:next=library
 type=narration
 title=Лестница
 location=wizard_stairs
-ascii=stairs
 text=Ты поднимаешься обратно в кабинет.
 actions=next:Вернуться к выбору:next=office_actions_gate

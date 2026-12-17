@@ -32,6 +32,7 @@ private:
     QStackedWidget* screens_;
     QWidget* mainMenu_;
     QWidget* chapterMap_;
+    QWidget* backstoryPage_;
     QWidget* gameScreen_;
     QWidget* castleScreen_;
     QWidget* endingScreen_;
@@ -54,6 +55,7 @@ private:
 
     QWidget* createMainMenu();
     QWidget* createChapterMap();
+    QWidget* createBackstoryPage();
     void rebuildChapterTree();
     QWidget* createGameScreen();
     QWidget* createCastleScreen();

@@ -18,7 +18,6 @@ struct Scene {
     std::string type;      // narration | choice | room | conditional gates
     std::string title;
     std::string location;
-    std::string ascii;     // имя файла в game_data/ascii/
     std::string text;
     std::string fail_ending;
     std::string win_ending;
@@ -31,7 +30,6 @@ class SceneBook {
 public:
     bool loadFromFile(const std::string& path);
     const Scene* find(const std::string& id) const;
-    std::string loadAscii(const std::string& name) const;
     std::string loadEnding(const std::string& id) const;
 
 private:
