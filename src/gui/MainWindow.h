@@ -14,6 +14,7 @@
 class QLabel;
 class QGridLayout;
 class QGraphicsView;
+class QPushButton;
 class QStackedWidget;
 class QVBoxLayout;
 class QWidget;
@@ -38,6 +39,7 @@ private:
     QWidget* endingScreen_;
     QGraphicsView* chapterTree_;
     QLabel* progressLabel_;
+    QPushButton* playButton_;
     QLabel* sceneTitle_;
     QLabel* sceneArt_;
     QLabel* locationMapLabel_;

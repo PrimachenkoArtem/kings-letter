@@ -18,7 +18,8 @@ World::World()
     , battlePath_(true)
     , currentEnding_()
     , completedEndings_()
-    , unlockedIteration_(1) {}
+    , unlockedIteration_(1)
+    , resumeIteration_(0) {}
 
 void World::resetForNewAttempt() {
     hasSword_ = false;
@@ -215,6 +216,16 @@ void World::unlockIteration(int n) {
     }
 }
 
+int World::resumeIteration() const {
+    return resumeIteration_;
+}
+
+void World::setResumeIteration(int iteration) {
+    if (iteration >= 1 && iteration <= 7) {
+        resumeIteration_ = iteration;
+    }
+}
+
 std::vector<std::string> World::splitList(const std::string& raw) {
     std::vector<std::string> out;
     std::string item;
@@ -254,6 +265,7 @@ bool World::load() {
     resetPlaythrough();
     completedEndings_.clear();
     unlockedIteration_ = 1;
+    resumeIteration_ = 0;
     battlePath_ = true;
 
     std::string line;
@@ -280,11 +292,17 @@ bool World::load() {
             if (unlockedIteration_ < 1) {
                 unlockedIteration_ = 1;
             }
+        } else if (key == "current_iteration") {
+            std::istringstream iss(value);
+            iss >> resumeIteration_;
         } else if (key == "battle_path") {
             battlePath_ = (value == "1");
         }
     }
     recalculateUnlockedIteration();
+    if (resumeIteration_ < 1 || resumeIteration_ > unlockedIteration_ || resumeIteration_ > 7) {
+        resumeIteration_ = unlockedIteration_;
+    }
     return true;
 }
 
@@ -297,6 +315,7 @@ bool World::save() const {
     out << "has_armor=" << (hasArmor_ ? 1 : 0) << "\n";
     out << "completed=" << joinList(completedEndings_) << "\n";
     out << "unlocked_iteration=" << unlockedIteration_ << "\n";
+    out << "current_iteration=" << resumeIteration_ << "\n";
     out << "battle_path=" << (battlePath_ ? 1 : 0) << "\n";
     return true;
 }
