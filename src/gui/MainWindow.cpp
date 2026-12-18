@@ -404,6 +404,7 @@ MainWindow::MainWindow()
     , endingScreen_(nullptr)
     , chapterTree_(nullptr)
     , progressLabel_(nullptr)
+    , playButton_(nullptr)
     , sceneTitle_(nullptr)
     , sceneArt_(nullptr)
     , locationMapLabel_(nullptr)
@@ -579,9 +580,9 @@ QWidget* MainWindow::createMainMenu() {
     rule->setFixedHeight(1);
     layout->addWidget(rule, 0, Qt::AlignHCenter);
 
-    QPushButton* playButton = makeButton(QStringLiteral("Сломать печать"), "primary");
-    playButton->setFixedWidth(500);
-    layout->addWidget(playButton, 0, Qt::AlignHCenter);
+    playButton_ = makeButton(QStringLiteral("Сломать печать"), "primary");
+    playButton_->setFixedWidth(500);
+    layout->addWidget(playButton_, 0, Qt::AlignHCenter);
     QPushButton* chaptersButton = makeButton(QStringLiteral("Летопись"), "secondary");
     QPushButton* backstoryButton = makeButton(QStringLiteral("Предыстория"), "secondary");
     QHBoxLayout* secondaryButtons = new QHBoxLayout;
@@ -597,8 +598,9 @@ QWidget* MainWindow::createMainMenu() {
     pageLayout->addWidget(card, 0, Qt::AlignHCenter);
     pageLayout->addStretch(1);
 
-    connect(playButton, &QPushButton::clicked, this, [this]() {
-        startIteration(1);
+    connect(playButton_, &QPushButton::clicked, this, [this]() {
+        const int iteration = world_.resumeIteration() > 0 ? world_.resumeIteration() : 1;
+        startIteration(iteration);
     });
     connect(chaptersButton, &QPushButton::clicked, this, [this]() {
         screens_->setCurrentWidget(chapterMap_);
@@ -1089,6 +1091,11 @@ void MainWindow::startIteration(int iteration) {
         returnToMenu();
         return;
     }
+    world_.setResumeIteration(iteration);
+    if (!world_.save()) {
+        QMessageBox::warning(this, QStringLiteral("Сохранение не удалось"),
+                             QStringLiteral("Не удалось сохранить текущую главу."));
+    }
     advanceToScene(role_->startSceneId());
 }
 
@@ -1253,6 +1260,10 @@ void MainWindow::selectAction(std::size_t actionIndex) {
 void MainWindow::finishEnding(const std::string& endingId) {
     world_.setCurrentEnding(endingId);
     world_.markEndingCompleted(endingId);
+    const int nextIteration = World::nextIterationForEnding(endingId);
+    if (nextIteration > currentIteration_) {
+        world_.setResumeIteration(nextIteration);
+    }
     if (!world_.save()) {
         QMessageBox::warning(this, QStringLiteral("Сохранение не удалось"),
                              QStringLiteral("Концовка достигнута, но прогресс не удалось сохранить."));
@@ -1474,6 +1485,12 @@ void MainWindow::updateInventory() {
 }
 
 void MainWindow::refreshProgress() {
+    if (playButton_) {
+        const int iteration = world_.resumeIteration();
+        playButton_->setText(iteration > 0
+                                 ? QStringLiteral("Продолжить: глава %1").arg(iteration)
+                                 : QStringLiteral("Сломать печать"));
+    }
     if (progressLabel_) {
         progressLabel_->setText(
             QStringLiteral("Открыто глав: %1 из 7    ·    Пройдено концовок: %2")

@@ -32,12 +32,17 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    set(WORLD_PROGRESSION_TEST_DATA_DIR "${CMAKE_CURRENT_BINARY_DIR}/world_progression_test_data")
+    file(MAKE_DIRECTORY "${WORLD_PROGRESSION_TEST_DATA_DIR}/saves")
+
     add_executable(world_progression_test
         tests/WorldProgressionTest.cpp
         src/World.cpp
     )
     target_include_directories(world_progression_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
-    target_compile_definitions(world_progression_test PRIVATE GAME_DATA_DIR="${GAME_DATA_DIR}")
+    target_compile_definitions(world_progression_test PRIVATE
+        GAME_DATA_DIR="${WORLD_PROGRESSION_TEST_DATA_DIR}"
+    )
     add_test(NAME world_progression COMMAND world_progression_test)
 
     add_executable(scene_location_test

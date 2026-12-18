@@ -137,5 +137,19 @@ int main() {
         return 1;
     }
 
+    World saveWorld;
+    saveWorld.markEndingCompleted("no_chance");
+    saveWorld.setResumeIteration(2);
+    if (!saveWorld.save()) {
+        std::cerr << "Could not save the current iteration.\n";
+        return 1;
+    }
+    World loadedWorld;
+    if (!loadedWorld.load() || loadedWorld.resumeIteration() != 2
+        || loadedWorld.unlockedIteration() != 2) {
+        std::cerr << "The current iteration was not restored from the save file.\n";
+        return 1;
+    }
+
     return 0;
 }

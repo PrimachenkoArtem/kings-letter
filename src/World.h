@@ -59,6 +59,8 @@ public:
 
     int unlockedIteration() const;
     void unlockIteration(int n);
+    int resumeIteration() const;
+    void setResumeIteration(int iteration);
 
     bool load();
     bool save() const;
@@ -77,6 +79,7 @@ private:
     std::string currentEnding_;
     std::vector<std::string> completedEndings_;
     int unlockedIteration_;
+    int resumeIteration_;
 
     static std::vector<std::string> splitList(const std::string& raw);
     static std::string joinList(const std::vector<std::string>& items);
